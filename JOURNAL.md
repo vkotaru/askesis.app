@@ -53,6 +53,9 @@ challenge was starting that day.
   re-uses `MCP_DB_PASSWORD` from `.env` and never echoes it. Before this, a
   release adding a connector table needed a shell on the box, which the deploy
   gate deliberately doesn't give.
+- *A change to `deploy.sh` takes effect on the NEXT deploy.* The running
+  bash already has the old script loaded when it checks out the new tag, so
+  v2.25.0's first deploy skipped step 1c; deploying the same tag again ran it.
 
 ## 2026-11-18 — A power cut left every container running and nothing working
 
