@@ -15,6 +15,10 @@ does not roll the database back — that head is what you would need to
 
 ## [Unreleased]
 
+## [2.25.2] - 2026-11-29
+
+Alembic head: `add_challenges`
+
 ### Added
 
 - Challenge page: a **Together** card when someone shares their activities with you. Each day is a yin-yang, your half orange and theirs green, filled by how that day went; dots appear when you both finished. Days are matched by date, so plans that started on different days still line up. Tap a day to see both of you side by side, with a streak of days you both did the work.
@@ -2018,7 +2022,8 @@ PWA, a native Kotlin Android app and a Capacitor wrapper); deployable to Railway
 
 Check out that tag to recover anything 0.2.0 removed.
 
-[Unreleased]: https://github.com/vkotaru/askesis.app/compare/v2.25.1...HEAD
+[Unreleased]: https://github.com/vkotaru/askesis.app/compare/v2.25.2...HEAD
+[2.25.2]: https://github.com/vkotaru/askesis.app/compare/v2.25.1...v2.25.2
 [2.25.1]: https://github.com/vkotaru/askesis.app/compare/v2.25.0...v2.25.1
 [2.25.0]: https://github.com/vkotaru/askesis.app/compare/v2.24.3...v2.25.0
 [2.24.3]: https://github.com/vkotaru/askesis.app/compare/v2.24.2...v2.24.3
