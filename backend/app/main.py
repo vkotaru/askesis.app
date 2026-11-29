@@ -12,6 +12,7 @@ from app.config import get_settings
 from app.routers import (
     activities,
     auth,
+    challenges,
     daily_log,
     export,
     import_router,
@@ -148,6 +149,7 @@ app.include_router(
     tags=["exercise-catalog"],
 )
 app.include_router(routines.router, prefix="/api/routines", tags=["routines"])
+app.include_router(challenges.router, prefix="/api/challenges", tags=["challenges"])
 app.include_router(
     integrations.router, prefix="/api/integrations", tags=["integrations"]
 )

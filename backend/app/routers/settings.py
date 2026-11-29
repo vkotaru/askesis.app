@@ -233,6 +233,12 @@ _BACKUP_SPEC: tuple[_TableSpec, ...] = (
         required_parents=(("routine_id", "workout_templates"),),
         optional_parents=(("catalog_id", "exercise_catalog"),),
     ),
+    _TableSpec("challenges", user_column="user_id"),
+    _TableSpec(
+        "challenge_targets",
+        required_parents=(("challenge_id", "challenges"),),
+        optional_parents=(("catalog_id", "exercise_catalog"),),
+    ),
     _TableSpec("meals", user_column="user_id"),
     _TableSpec("meal_food_items", required_parents=(("meal_id", "meals"),)),
     _TableSpec("activities", user_column="user_id"),

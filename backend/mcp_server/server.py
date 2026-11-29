@@ -282,6 +282,16 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
         "The active race training plan: race date and distance, planned versus "
         f"completed workouts per week, and the next 7 days. {_UNITS}"
     ),
+    "get_challenge": (
+        "This account's day-by-day challenge (e.g. a 30-day calisthenics "
+        "challenge): today's day number and targets, and for every day its "
+        "targets, what was logged against them and a status (done, partial, "
+        "missed, rest, today, upcoming). Targets are day totals -- 40 squats "
+        "is met by 2x20. Progress comes from logged sessions; to record "
+        "today's work, call log_workout with the challenge's movement names "
+        "(one set per round, reps or duration_seconds). Without a name, "
+        "returns the challenge running today."
+    ),
     "list_exercises": (
         "The exercise library: every movement available to log, with its muscle "
         "group, video link and form notes. The library is shared by everyone on "
@@ -323,6 +333,19 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
         "length; pass a list to replace every movement, so include the ones you "
         "are keeping. Routines are yours alone. Targets in a routine are "
         "intentions and are never written into a logged set."
+    ),
+    "save_challenge": (
+        "Create a day-by-day challenge for THIS account, or update the one "
+        "with this name. Each person has their own plan, scaled to them; one "
+        "account cannot write another's. `days` is [{day: 1, targets: [{name, "
+        "reps} or {name, seconds}]}] -- day totals, using exercise-library "
+        "names (list_exercises; add missing ones with create_exercise, "
+        "tracking_type 'reps' or 'time'). Rest days go in rest_days and get no "
+        "targets. Passing `days` replaces every target, so send the whole "
+        "plan; omit it to change only the name, dates or notes. Show the user "
+        "the plan (a compact table is fine) and get a yes before saving. "
+        "Completion is never stored: the app counts the sessions logged on "
+        "each date."
     ),
     "set_targets": (
         "Set the daily step, calorie or protein targets shown on the dashboard. "
@@ -430,7 +453,7 @@ def build_server(config: MCPConfig, verifier: TokenVerifier) -> MCPServer:
         description=(
             "Personal health and training history: daily logs, nutrition, "
             "activities, measurements and training plans. Reads everything; "
-            "writes plans — the shared exercise library, routines, and "
+            "writes plans — the shared exercise library, routines, challenges and "
             "daily/weekly targets — plus the food library, food intake "
             "(meal calories and macros, per meal or per day), body weight, and "
             "new workout sessions. Existing workouts and the rest of the daily "

@@ -241,6 +241,33 @@ else
   echo "    Add PUBLIC_URL=https://askesis.<your-tailnet>.ts.net to enable it." >&2
 fi
 
+# 1c. The MCP connector's database grants. A release that adds a table the
+# connector reads or writes needs backend/scripts/mcp_db_role.sql re-run, and
+# that used to be a hand step on the server -- easy to forget, and the tool
+# then fails with a generic error. The script is idempotent and re-sets the
+# EXISTING password from .env (never a new one, or the running connector loses
+# its login). It needs the migrations applied first, so it retries while the
+# app is still starting. The password is never echoed: only NOTICE/ERROR lines
+# are shown, and any line mentioning a password is dropped.
+MCP_PW="$(grep -E '^MCP_DB_PASSWORD=' .env | head -n1 | cut -d= -f2- || true)"
+if [ -n "$MCP_PW" ] && [ "$MCP_PW" != "change-me-openssl-rand-hex-24" ]; then
+  gok=""
+  for _ in $(seq 1 20); do
+    if gout="$($DC exec -T db psql -U askesis -d askesis -v mcp_password="$MCP_PW" \
+          < backend/scripts/mcp_db_role.sql 2>&1)"; then gok=1; break; fi
+    sleep 3
+  done
+  if [ -n "$gok" ]; then
+    echo "    ok: MCP database grants applied and verified"
+  else
+    printf '%s\n' "$gout" | grep -E 'ERROR|NOTICE' | grep -vi 'password' >&2 || true
+    smoke_fail "could not apply backend/scripts/mcp_db_role.sql -- the connector's tools may fail until it runs"
+  fi
+else
+  echo "    SKIPPED MCP grants — MCP_DB_PASSWORD not set in .env (connector not configured)."
+fi
+unset MCP_PW
+
 # 2. There is no TCP listener. tailscaled (userspace) forwards ANY inbound
 # tailnet port to 127.0.0.1 unchanged, so if :8000 answers, the socket branch
 # did not take effect and the loopback TCP fallback is serving instead.

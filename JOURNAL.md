@@ -21,6 +21,39 @@ dead ends we still remembered, not every step.
 
 ---
 
+## 2026-11-29 — Challenges count from the log; deploy applies the grants
+
+**What changed.** A `challenges` + `challenge_targets` plan per account, a
+Challenge page, and two connector tools. Built in one sitting because the
+challenge was starting that day.
+
+**Decisions worth keeping.**
+- *Completion is derived, never stored.* A "done" flag on a day would be a
+  second record of the same fact, and the first late edit to a session would
+  make the two disagree. `app/challenges.py::progress` sums the day's working
+  sets (warm-ups and cool-downs excluded) per movement, matched by catalog id
+  then by name, and a movement logged with no sets counts as met.
+- *Targets are day totals*, because that is how these programs are written
+  and done (sets spread across the day).
+- *One plan per account*, not a shared challenge with per-person scaling: a
+  scale factor can't express "she does knee push-ups, he does full ones". The
+  couple view is a read across `DataShare` (category `activities`), done in
+  the router; `challenges.py` never reads `data_shares`, because the MCP role
+  can't.
+- *No plan editor in the app.* Claude writes 30 rows faster than any form.
+
+**Watch out.**
+- `intake_log.parse_day` refuses future dates -- right for logging, wrong for
+  a plan starting Monday. `save_challenge` parses its own date; a test caught
+  it.
+- `scripts/check_mcp_writes.py` pins the exact WRITE_TOOLS set; a new write
+  tool must be added there too.
+- Grants: `deploy.sh` now re-runs `mcp_db_role.sql` on every deploy (step 1c),
+  after the smoke test proves the new app is serving (so migrations ran). It
+  re-uses `MCP_DB_PASSWORD` from `.env` and never echoes it. Before this, a
+  release adding a connector table needed a shell on the box, which the deploy
+  gate deliberately doesn't give.
+
 ## 2026-11-18 — A power cut left every container running and nothing working
 
 **What happened.** The box lost power, came back (BIOS auto-on), Docker came

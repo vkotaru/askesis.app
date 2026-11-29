@@ -661,6 +661,50 @@ async function fetchFormText(url: string, formData: FormData): Promise<string> {
   return res.text();
 }
 
+// ── Challenges ──
+// A day-by-day program owned by one account. Progress is computed on the
+// server from logged sessions; nothing here is ticked off directly.
+export type ChallengeDayStatus = 'done' | 'partial' | 'missed' | 'rest' | 'today' | 'upcoming' | 'open';
+
+export interface ChallengeTargetProgress {
+  name: string;
+  catalog_id: number | null;
+  target_reps: number | null;
+  target_seconds: number | null;
+  done_reps: number;
+  done_seconds: number;
+  logged_without_numbers: boolean;
+  met: boolean;
+  notes: string | null;
+}
+
+export interface ChallengeDay {
+  day: number;
+  date: string;
+  status: ChallengeDayStatus;
+  targets: ChallengeTargetProgress[];
+}
+
+export interface ChallengeProgress {
+  id: number;
+  name: string;
+  start_date: string;
+  end_date: string;
+  length_days: number;
+  rest_days: number[];
+  notes: string | null;
+  today_day: number | null;
+  days_done: number;
+  training_days: number;
+  streak: number;
+  days: ChallengeDay[];
+}
+
+export interface ChallengeBoard {
+  today: string;
+  people: { user_id: number; name: string; is_me: boolean; challenge: ChallengeProgress | null }[];
+}
+
 export const api = {
   // Auth
   getMe: () => fetchJSON<User>('/auth/me'),
@@ -1012,6 +1056,10 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(data),
     }),
+
+  // Challenges
+  getChallengeBoard: () => fetchJSON<ChallengeBoard>('/api/challenges/board'),
+  deleteChallenge: (id: number) => fetchJSON(`/api/challenges/${id}`, { method: 'DELETE' }),
 
   // Training Plans
   getRaceDistances: () => fetchJSON<RaceDistanceInfo[]>('/api/training/distances'),

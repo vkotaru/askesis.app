@@ -798,3 +798,65 @@ class PlannedWorkout(Base):
     activity: Mapped["Activity | None"] = relationship("Activity")
 
     __table_args__ = (Index("ix_planned_workouts_plan_date", "plan_id", "date"),)
+
+
+class Challenge(Base):
+    """A fixed-length day-by-day program, e.g. a 30-day calisthenics challenge.
+
+    Belongs to ONE account, like a routine: two people doing "the same"
+    challenge each have their own row with their own targets, because the
+    point is that each plan fits the person. The couple view is a read across
+    accounts through `DataShare`, not a shared row.
+
+    Completion is never stored. A day is done when that day's logged sessions
+    meet its targets (app/challenges.py), so the challenge cannot disagree with
+    the workout history, and a session logged by any path -- the app, the
+    connector, a late edit -- counts without a second write.
+    """
+
+    __tablename__ = "challenges"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    name: Mapped[str] = mapped_column(String(100))
+    start_date: Mapped[date] = mapped_column(Date)
+    length_days: Mapped[int] = mapped_column(Integer)
+    #: Day numbers (1-based) with nothing to do, comma-separated: "7,14,21,28".
+    rest_days: Mapped[str | None] = mapped_column(String(255))
+    notes: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
+    )
+
+    targets: Mapped[list["ChallengeTarget"]] = relationship(
+        back_populates="challenge",
+        cascade="all, delete-orphan",
+        order_by="[ChallengeTarget.day_number, ChallengeTarget.position]",
+    )
+
+
+class ChallengeTarget(Base):
+    """One movement's goal for one day of a challenge.
+
+    Targets are day TOTALS: 40 squats is met by 2x20 or by 4x10 across the day,
+    and a 90 s plank target by 3x30 s. That is how these programs are written
+    and how people actually do them. `name` is denormalised as on Exercise.
+    """
+
+    __tablename__ = "challenge_targets"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    challenge_id: Mapped[int] = mapped_column(
+        ForeignKey("challenges.id", ondelete="CASCADE"), index=True
+    )
+    day_number: Mapped[int] = mapped_column(Integer)
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    catalog_id: Mapped[int | None] = mapped_column(ForeignKey("exercise_catalog.id"))
+    name: Mapped[str] = mapped_column(String(100))
+    target_reps: Mapped[int | None] = mapped_column(Integer)
+    target_seconds: Mapped[int | None] = mapped_column(Integer)
+    notes: Mapped[str | None] = mapped_column(String(255))
+
+    challenge: Mapped["Challenge"] = relationship(back_populates="targets")
+    catalog: Mapped["ExerciseCatalog | None"] = relationship("ExerciseCatalog")

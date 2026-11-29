@@ -157,7 +157,8 @@ COPY backend/app/__init__.py     backend/app/config.py \
      backend/app/provenance.py   backend/app/security.py \
      backend/app/intake_log.py   backend/app/food_library.py \
      backend/app/food_search.py  backend/app/history_log.py \
-     backend/app/units.py        backend/app/watchdog.py ./app/
+     backend/app/units.py        backend/app/watchdog.py \
+     backend/app/challenges.py ./app/
 COPY backend/mcp_server/ ./mcp_server/
 
 # Fail the BUILD if the isolation ever stops holding, rather than discovering it

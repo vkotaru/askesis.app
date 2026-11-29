@@ -49,6 +49,7 @@ export interface ModeDefinition {
  */
 const STRENGTH_ROUTES = [
   '/',
+  '/challenge',
   '/workout',
   '/trends',
   '/daily-log',
@@ -91,12 +92,13 @@ export const MODE_DEFINITIONS: ModeDefinition[] = [
  * Routines and Exercises as often as the other reaches for Nutrition.
  */
 const PRIMARY_NAV: Record<AppMode, string[]> = {
-  full: ['/', '/daily-log', '/nutrition', '/activities', '/trends'],
+  // '/challenge' while one is running: it is the thing opened every day.
+  full: ['/', '/challenge', '/daily-log', '/nutrition', '/activities', '/trends'],
   // Not '/workout': a live session is reached from the dashboard's Start
   // button and from the running-session bar, and it has no nav entry to point
   // at. Daily Log is here instead, because body weight is the thing a lifter
   // types by hand every morning.
-  strength: ['/', '/daily-log', '/routines', '/exercises', '/trends'],
+  strength: ['/', '/challenge', '/daily-log', '/routines', '/exercises', '/trends'],
 };
 
 export function isPrimaryNav(mode: AppMode | string | null | undefined, path: string): boolean {

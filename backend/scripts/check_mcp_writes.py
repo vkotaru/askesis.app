@@ -1028,6 +1028,7 @@ def main() -> int:
             "log_meal",
             "log_weight",
             "log_workout",
+            "save_challenge",
             "save_food",
             "save_routine",
             "set_targets",
@@ -1058,6 +1059,7 @@ def main() -> int:
         "save_routine",
         "apply_targets",
         "write_routine_exercises",
+        "challenges.save_challenge",
     )
     undeclared = sorted(
         name

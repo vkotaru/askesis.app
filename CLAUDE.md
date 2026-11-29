@@ -276,6 +276,13 @@ Key modules:
 - **A Daily Log save writes only the fields named in `_edited`**
   (`provenance.writable_fields`). The rest of the payload is the page's stale
   echo, and writing it erased values saved elsewhere.
+- `app/challenges.py` — day-by-day challenges (a 30-day calisthenics plan),
+  one per account, written through the connector's `save_challenge`. **A
+  day's completion is computed from that date's logged sessions, never
+  stored**; targets are day totals. The router's `/board` adds the accounts
+  that share `activities` with you. `deploy.sh` re-applies
+  `mcp_db_role.sql` on every deploy, so a new connector table needs only its
+  GRANT added there.
 - `app/food_library.py` — `save_food` / `search_foods` for the MCP connector:
   labels and home recipes (ingredients in `food_items.notes`), matched on
   name + brand case-insensitively, shared unless private. Library data, so the

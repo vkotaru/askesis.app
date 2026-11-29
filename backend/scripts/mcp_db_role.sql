@@ -100,7 +100,10 @@ GRANT SELECT ON
     -- deliberately withheld -- which quietly broke `get_activity` from the day
     -- this role was introduced. Relationship targets are not optional.
     exercises,
-    exercise_sets
+    exercise_sets,
+    -- Challenges (get_challenge reads both; save_challenge writes both).
+    challenges,
+    challenge_targets
 TO askesis_mcp;
 
 -- NOTE: table-level SELECT on `users`, not column-level, and that is deliberate.
@@ -133,11 +136,22 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON
     routine_exercises
 TO askesis_mcp;
 
+-- Challenges are plans too: what you intend to do each day. Completion is
+-- derived from logged sessions, never stored here, so writing these cannot
+-- rewrite history. DELETE is for challenge_targets' replace-all; no tool
+-- deletes a challenge.
+GRANT SELECT, INSERT, UPDATE, DELETE ON
+    challenges,
+    challenge_targets
+TO askesis_mcp;
+
 GRANT USAGE, SELECT ON SEQUENCE
     exercise_catalog_id_seq,
     user_settings_id_seq,
     workout_templates_id_seq,
-    routine_exercises_id_seq
+    routine_exercises_id_seq,
+    challenges_id_seq,
+    challenge_targets_id_seq
 TO askesis_mcp;
 
 -- 3b. Insert/update, NO delete: one day's intake. See ONE DELIBERATE EXCEPTION
@@ -230,7 +244,8 @@ TO askesis_mcp;
 -- ─────────────────────────────────────────────────────────────────────────────
 \echo ''
 \echo '== writable tables (expect: the three mcp_*, exercise_catalog, user_settings,'
-\echo '   workout_templates, routine_exercises, food_items, only INSERT,UPDATE on'
+\echo '   workout_templates, routine_exercises, challenges, challenge_targets,'
+\echo '   food_items, only INSERT,UPDATE on'
 \echo '   meals and daily_nutrition, only INSERT on activities, exercises and'
 \echo '   exercise_sets -- and NOTHING else; daily_logs is column-level, below) =='
 SELECT table_name, string_agg(privilege_type, ',' ORDER BY privilege_type) AS privs
@@ -260,7 +275,7 @@ DECLARE
     -- The planning tables the write tools need.
     planning text[] := ARRAY[
         'exercise_catalog', 'user_settings', 'workout_templates',
-        'routine_exercises', 'food_items'
+        'routine_exercises', 'food_items', 'challenges', 'challenge_targets'
     ];
     t text;
     priv text;

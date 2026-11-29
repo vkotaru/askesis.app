@@ -15,6 +15,37 @@ does not roll the database back — that head is what you would need to
 
 ## [Unreleased]
 
+### Added
+
+- **Challenges: a day-by-day program, e.g. a 30-day calisthenics challenge.**
+  Each account has its own plan with its own targets, so two people can run
+  "the same" challenge scaled to each of them. A new **Challenge** page
+  (in the nav rail) shows today's targets with tap-to-count buttons (+1, +5,
+  +10, "the rest") and a hold timer that buzzes at the target, then logs the
+  queued sets as an ordinary session -- offline too. Below it, a dot grid per
+  person: done, partial, missed, rest, today. Streaks skip rest days;
+  milestones at 7/14/21/30 days; day-1-versus-best per movement; a banner
+  when everyone has finished today. Your partner's board shows when they
+  share **Activities** with you.
+- **Completion is never stored.** A day is done when the sessions logged that
+  date reach its targets, which are day totals (40 squats = 2x20 or 4x10). A
+  movement logged with no numbers counts as done. So a session logged from
+  the app, the connector or later by hand all count, and nothing can drift.
+- **Connector: `get_challenge` and `save_challenge`.** Claude writes the plan
+  ("make me a 30-day plan, rest every 7th day"); `get_challenge` returns
+  today's targets and every day's progress. Logging is the existing
+  `log_workout`.
+- Challenges are included in backup/restore.
+
+### Changed
+
+- **`deploy.sh` now applies the connector's database grants itself**
+  (`backend/scripts/mcp_db_role.sql`, with the existing password from
+  `.env`), after the app has migrated. Releases that add a table the
+  connector uses no longer need a hand step on the server. **This release
+  needs it**: the connector's role gains SELECT/INSERT/UPDATE/DELETE on
+  `challenges` and `challenge_targets` (plans, not history).
+
 ## [2.24.3] - 2026-11-19
 
 Alembic head: `add_meal_macros`

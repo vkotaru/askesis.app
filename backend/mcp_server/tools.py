@@ -54,7 +54,7 @@ from app.models import (
     User,
     UserSettings,
 )
-from app import food_library, history_log, intake_log, planning
+from app import challenges, food_library, history_log, intake_log, planning
 from app.models import RoutineExercise, WorkoutTemplate  # noqa: F401
 from app.provenance import parse_sources
 from mcp_server.queries import (
@@ -1549,6 +1549,86 @@ def save_food(
     return {"created": created, **food_library.food_dict(food, user_id)}
 
 
+# ── Challenges ───────────────────────────────────────────────────────────────
+
+
+def get_challenge(db: Session, user_id: int, name: str | None = None) -> dict[str, Any]:
+    """This account's challenge: today's day, its targets, and every day's progress.
+
+    Without `name`, the one running today (else the next to start, else the
+    last one). Progress is computed from logged sessions; nothing is ticked off
+    separately.
+    """
+    today = local_today()
+    if name:
+        ch = challenges.challenge_by_name(db, user_id, name)
+        if ch is None:
+            raise ToolError(f"No challenge called {name!r}.")
+    else:
+        ch = challenges.current_challenge(db, user_id, today)
+        if ch is None:
+            return {"today": today.isoformat(), "challenge": None}
+    data = challenges.progress(db, ch, today)
+    today_entry = None
+    if data["today_day"]:
+        today_entry = data["days"][data["today_day"] - 1]
+    return {"today": today.isoformat(), "today_plan": today_entry, "challenge": data}
+
+
+def save_challenge(
+    db: Session,
+    user_id: int,
+    name: str,
+    start_date: str | None = None,
+    length_days: int | None = None,
+    rest_days: list[int] | None = None,
+    days: list[dict[str, Any]] | None = None,
+    notes: str | None = None,
+) -> dict[str, Any]:
+    """Create a challenge, or update the one with this name.
+
+    `days` is [{"day": 1, "targets": [{"name": "Push-up", "reps": 20},
+    {"name": "Plank", "seconds": 60}]}, ...]. Targets are day totals. Passing
+    `days` replaces every target; omitting it leaves them alone.
+    """
+    start = None
+    if start_date is not None:
+        # Not intake_log.parse_day: that refuses future dates, which is right
+        # for logging what happened and wrong for a plan that starts Monday.
+        try:
+            start = date_type.fromisoformat(str(start_date).strip())
+        except ValueError:
+            raise ToolError(
+                f"start_date must be YYYY-MM-DD, got {start_date!r}"
+            ) from None
+    existing = challenges.challenge_by_name(db, user_id, name)
+    try:
+        ch = challenges.save_challenge(
+            db,
+            user_id,
+            name=name,
+            start_date=start,
+            length_days=length_days,
+            rest_days=rest_days,
+            days=days,
+            notes=notes,
+            challenge=existing,
+        )
+    except challenges.ChallengeError as exc:
+        raise ToolError(str(exc)) from None
+    data = challenges.progress(db, ch, local_today())
+    return {
+        "saved": True,
+        "created": existing is None,
+        "id": data["id"],
+        "name": data["name"],
+        "start_date": data["start_date"],
+        "end_date": data["end_date"],
+        "rest_days": data["rest_days"],
+        "days_with_targets": len({d["day"] for d in data["days"] if d["targets"]}),
+    }
+
+
 TOOLS = {
     "get_profile": get_profile,
     "get_daily_summary": get_daily_summary,
@@ -1559,6 +1639,7 @@ TOOLS = {
     "get_measurements": get_measurements,
     "get_meals": get_meals,
     "get_training_plan": get_training_plan,
+    "get_challenge": get_challenge,
     "list_exercises": list_exercises,
     "list_routines": list_routines,
     "search_foods": search_foods,
@@ -1567,6 +1648,7 @@ TOOLS = {
     "update_exercise": update_exercise,
     "archive_exercise": archive_exercise,
     "save_routine": save_routine,
+    "save_challenge": save_challenge,
     "set_targets": set_targets,
     "set_weekly_plan": set_weekly_plan,
     "log_day_nutrition": log_day_nutrition,
@@ -1592,6 +1674,7 @@ WRITE_TOOLS: frozenset[str] = frozenset(
         "update_exercise",
         "archive_exercise",
         "save_routine",
+        "save_challenge",
         "set_targets",
         "set_weekly_plan",
         "log_day_nutrition",

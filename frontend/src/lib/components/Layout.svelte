@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from '$app/stores';
-  import { Home, ClipboardList, Utensils, Apple, Activity, CalendarDays, Settings, LogOut, Ruler, Camera, Menu, Users, Target, ListChecks, Dumbbell, LineChart, MoreHorizontal } from 'lucide-svelte';
+  import { Home, ClipboardList, Utensils, Apple, Activity, CalendarDays, Settings, LogOut, Ruler, Camera, Menu, Users, Target, ListChecks, Dumbbell, LineChart, MoreHorizontal, Flame } from 'lucide-svelte';
   import { clsx } from 'clsx';
   import { api, type User } from '$lib/api/client';
   import { settings } from '$lib/stores/settings';
@@ -20,6 +20,7 @@
   const navItems = [
     { href: '/', icon: Home, label: 'Dashboard', color: 'text-primary-500' },
     { href: '/shared', icon: Users, label: 'Shared', color: 'text-accent-500' },
+    { href: '/challenge', icon: Flame, label: 'Challenge', color: 'text-accent-500' },
     { href: '/daily-log', icon: ClipboardList, label: 'Daily Log', color: 'text-rest-500' },
     { href: '/nutrition', icon: Utensils, label: 'Nutrition', color: 'text-nutrition-500' },
     { href: '/activities', icon: Activity, label: 'Activities', color: 'text-cardio-500' },
