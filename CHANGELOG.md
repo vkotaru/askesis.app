@@ -15,6 +15,10 @@ does not roll the database back — that head is what you would need to
 
 ## [Unreleased]
 
+## [2.25.1] - 2026-11-29
+
+Alembic head: `add_challenges`
+
 ### Fixed
 
 - **Challenge page: progress moves as you tap.** Queued sets now fill the
@@ -2010,7 +2014,8 @@ PWA, a native Kotlin Android app and a Capacitor wrapper); deployable to Railway
 
 Check out that tag to recover anything 0.2.0 removed.
 
-[Unreleased]: https://github.com/vkotaru/askesis.app/compare/v2.25.0...HEAD
+[Unreleased]: https://github.com/vkotaru/askesis.app/compare/v2.25.1...HEAD
+[2.25.1]: https://github.com/vkotaru/askesis.app/compare/v2.25.0...v2.25.1
 [2.25.0]: https://github.com/vkotaru/askesis.app/compare/v2.24.3...v2.25.0
 [2.24.3]: https://github.com/vkotaru/askesis.app/compare/v2.24.2...v2.24.3
 [2.24.2]: https://github.com/vkotaru/askesis.app/compare/v2.24.1...v2.24.2
