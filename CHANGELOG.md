@@ -15,6 +15,10 @@ does not roll the database back — that head is what you would need to
 
 ## [Unreleased]
 
+### Added
+
+- Challenge page: a **Together** card when someone shares their activities with you. Each day is a yin-yang, your half orange and theirs green, filled by how that day went; dots appear when you both finished. Days are matched by date, so plans that started on different days still line up. Tap a day to see both of you side by side, with a streak of days you both did the work.
+
 ## [2.25.1] - 2026-11-29
 
 Alembic head: `add_challenges`

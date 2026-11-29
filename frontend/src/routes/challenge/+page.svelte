@@ -268,6 +268,71 @@
   // The ring.
   const R = 52;
   const CIRC = 2 * Math.PI * R;
+
+  // ── Together: one yin-yang per date, your half and theirs ──
+  // Plans are per account and may start on different days, so the two are
+  // matched by date, not by day number. Your half is the left (orange), the
+  // partner's the right (green). Both done -> the eyes appear.
+  const YIN = 'M50,2 A48,48 0 0,0 50,98 A24,24 0 0,0 50,50 A24,24 0 0,1 50,2 Z';
+  const YANG = 'M50,2 A48,48 0 0,1 50,98 A24,24 0 0,0 50,50 A24,24 0 0,1 50,2 Z';
+  type Pair = { date: string; mine: ChallengeDay | null; theirs: ChallengeDay | null };
+
+  let pairSel: string | null = null;
+
+  $: partner = others.find((p) => p.challenge) ?? null;
+  $: pairs = mine && partner?.challenge ? pairUp(mine, partner.challenge) : [];
+  $: bothDone = pairs.filter((p) => isDone(p.mine) && isDone(p.theirs)).length;
+  $: togetherStreak = pairStreak(pairs, board?.today ?? '');
+
+  function pairUp(a: ChallengeProgress, b: ChallengeProgress): Pair[] {
+    const byDate = new Map<string, Pair>();
+    for (const d of a.days) byDate.set(d.date, { date: d.date, mine: d, theirs: null });
+    for (const d of b.days) {
+      const p = byDate.get(d.date);
+      if (p) p.theirs = d;
+      else byDate.set(d.date, { date: d.date, mine: null, theirs: d });
+    }
+    return [...byDate.values()].sort((x, y) => x.date.localeCompare(y.date));
+  }
+
+  function isDone(d: ChallengeDay | null) {
+    return d?.status === 'done';
+  }
+
+  function restOrDone(d: ChallengeDay | null) {
+    return !d || d.status === 'done' || d.status === 'rest';
+  }
+
+  function pairStreak(ps: Pair[], today: string) {
+    // Days in a row where both of you did the work (a rest day on either side
+    // doesn't break it). Today counts once it's done, never against you.
+    let n = 0;
+    for (let i = ps.length - 1; i >= 0; i--) {
+      const p = ps[i];
+      if (p.date > today) continue;
+      const ok = restOrDone(p.mine) && restOrDone(p.theirs);
+      if (p.date === today && !ok) continue;
+      if (!ok) break;
+      if (isDone(p.mine) || isDone(p.theirs)) n++;
+    }
+    return n;
+  }
+
+  function halfClass(d: ChallengeDay | null, side: 'me' | 'them') {
+    const s = d?.status;
+    const tone = side === 'me' ? 'accent' : 'primary';
+    if (s === 'done') return tone === 'accent' ? 'fill-accent-500' : 'fill-primary-500';
+    if (s === 'partial')
+      return tone === 'accent' ? 'fill-accent-200 dark:fill-accent-800' : 'fill-primary-200 dark:fill-primary-800';
+    if (s === 'missed') return 'fill-gray-200 dark:fill-gray-700';
+    if (s === 'rest') return 'fill-gray-100 dark:fill-gray-800';
+    return 'fill-white dark:fill-gray-900';
+  }
+
+  function pairLabel(p: Pair) {
+    const who = (d: ChallengeDay | null) => (d ? d.status : 'no plan');
+    return `${p.date} · you: ${who(p.mine)} · ${partner?.name ?? 'partner'}: ${who(p.theirs)}`;
+  }
 </script>
 
 <svelte:head><title>Challenge · Askesis</title></svelte:head>
@@ -451,6 +516,95 @@
         </div>
       {/if}
 
+      <!-- Together: your half and theirs, one circle per day -->
+      {#if partner && pairs.length}
+        <div class="card p-4 md:p-5">
+          <div class="flex items-center justify-between mb-3 gap-2">
+            <p class="font-semibold">Together</p>
+            <p class="text-xs text-gray-500 tabular-nums">
+              {bothDone} both-done · <Flame class="inline w-3.5 h-3.5 -mt-0.5 text-accent-500" />{togetherStreak}
+            </p>
+          </div>
+          <div class="grid grid-cols-6 sm:grid-cols-10 gap-x-2 gap-y-2.5">
+            {#each pairs as p (p.date)}
+              {@const isToday = p.date === board.today}
+              {@const harmony = isDone(p.mine) && isDone(p.theirs)}
+              {@const dayNo = p.mine?.day ?? p.theirs?.day}
+              <button
+                type="button"
+                class={clsx('flex flex-col items-center gap-0.5 transition-transform', pairSel === p.date && 'scale-110')}
+                title={pairLabel(p)}
+                aria-label={pairLabel(p)}
+                on:click={() => (pairSel = pairSel === p.date ? null : p.date)}
+              >
+                <svg
+                  viewBox="0 0 100 100"
+                  class={clsx(
+                    'w-full max-w-[3rem] aspect-square transition-transform duration-700',
+                    harmony && 'yy-spin drop-shadow',
+                    isToday && !harmony && 'yy-pulse'
+                  )}
+                >
+                  <path d={YIN} class={clsx(halfClass(p.mine, 'me'), 'transition-colors duration-500')} />
+                  <path d={YANG} class={clsx(halfClass(p.theirs, 'them'), 'transition-colors duration-500')} />
+                  {#if harmony}
+                    <circle cx="50" cy="26" r="7" class="fill-accent-500" />
+                    <circle cx="50" cy="74" r="7" class="fill-primary-500" />
+                  {/if}
+                  {#if p.mine?.status === 'rest' || p.theirs?.status === 'rest'}
+                    <path d="M56,34 A17,17 0 1,0 56,66 A13,13 0 1,1 56,34 Z" class="fill-gray-400 dark:fill-gray-500" />
+                  {/if}
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="48"
+                    fill="none"
+                    stroke-width={isToday ? 5 : 2}
+                    class={isToday ? 'stroke-gray-800 dark:stroke-gray-100' : 'stroke-gray-300 dark:stroke-gray-600'}
+                    stroke-dasharray={p.mine?.status === 'upcoming' || p.theirs?.status === 'upcoming' ? '6 5' : undefined}
+                  />
+                </svg>
+                <span class={clsx('text-[10px] tabular-nums', isToday ? 'font-bold' : 'text-gray-400')}>{dayNo ?? ''}</span>
+              </button>
+            {/each}
+          </div>
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-3 text-xs text-gray-500">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-accent-500" />You</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-primary-500" />{partner.name}</span>
+            <span>Pale = partway · grey = missed · dots = both done</span>
+          </div>
+
+          {#if pairSel}
+            {@const p = pairs.find((x) => x.date === pairSel)}
+            {#if p}
+              <div class="mt-3 grid grid-cols-2 gap-2 text-sm">
+                {#each [{ who: 'You', d: p.mine, tone: 'text-accent-600 dark:text-accent-300' }, { who: partner.name, d: p.theirs, tone: 'text-primary-600 dark:text-primary-300' }] as side}
+                  <div class="rounded-lg bg-gray-50 dark:bg-gray-800 p-2.5 min-w-0">
+                    <p class={clsx('font-medium mb-1 truncate', side.tone)}>{side.who}</p>
+                    {#if !side.d}
+                      <p class="text-gray-500 text-xs">No plan that day</p>
+                    {:else if side.d.status === 'rest'}
+                      <p class="text-gray-500 text-xs">Rest day</p>
+                    {:else}
+                      <ul class="space-y-0.5 text-xs">
+                        {#each side.d.targets as t}
+                          <li class="flex justify-between gap-1">
+                            <span class="truncate">{t.met ? '✓ ' : ''}{t.name}</span>
+                            <span class="tabular-nums text-gray-500 shrink-0">
+                              {#if t.target_reps != null}{t.done_reps}/{t.target_reps}{:else}{fmtSecs(t.done_seconds)}/{fmtSecs(t.target_seconds ?? 0)}{/if}
+                            </span>
+                          </li>
+                        {/each}
+                      </ul>
+                    {/if}
+                  </div>
+                {/each}
+              </div>
+            {/if}
+          {/if}
+        </div>
+      {/if}
+
       <!-- Boards -->
       {#each board.people as person (person.user_id)}
         {@const c = person.challenge}
@@ -576,7 +730,31 @@
       opacity: 0;
     }
   }
+  /* A completed pair turns once, then rests: a settle, not a spinner. */
+  .yy-spin {
+    animation: yy-turn 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  @keyframes yy-turn {
+    from {
+      transform: rotate(-180deg);
+    }
+    to {
+      transform: rotate(0deg);
+    }
+  }
+  .yy-pulse {
+    animation: yy-breathe 2.4s ease-in-out infinite;
+  }
+  @keyframes yy-breathe {
+    50% {
+      transform: scale(1.08);
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
+    .yy-spin,
+    .yy-pulse {
+      animation: none;
+    }
     .celebrate span {
       animation: none;
       display: none;
