@@ -15,6 +15,15 @@ does not roll the database back — that head is what you would need to
 
 ## [Unreleased]
 
+### Fixed
+
+- **Challenge page: progress moves as you tap.** Queued sets now fill the
+  bar and the day ring before you press Log; they only showed after saving.
+- **Challenge page in dark mode.** Partial days, the streak pill, set chips
+  and milestone badges used opacity variants of the theme colours, which the
+  CSS-variable palette ignores, so partial days were pale blobs with
+  unreadable numbers. Solid shades now.
+
 ## [2.25.0] - 2026-11-29
 
 Alembic head: `add_challenges`

@@ -109,8 +109,8 @@
     return m ? `${m}:${String(r).padStart(2, '0')}` : `${r}s`;
   }
 
-  function doneOf(t: ChallengeTargetProgress) {
-    const queued = (pending[t.name] ?? []).reduce((a, b) => a + b, 0);
+  function doneOf(t: ChallengeTargetProgress, q: Record<string, number[]> = pending) {
+    const queued = (q[t.name] ?? []).reduce((a, b) => a + b, 0);
     return (t.target_reps != null ? t.done_reps : t.done_seconds) + queued;
   }
 
@@ -118,15 +118,15 @@
     return t.target_reps ?? t.target_seconds ?? 0;
   }
 
-  function pct(t: ChallengeTargetProgress) {
+  function pct(t: ChallengeTargetProgress, q: Record<string, number[]> = pending) {
     if (t.logged_without_numbers) return 100;
     const g = goalOf(t);
-    return g ? Math.min(100, Math.round((doneOf(t) / g) * 100)) : 0;
+    return g ? Math.min(100, Math.round((doneOf(t, q) / g) * 100)) : 0;
   }
 
-  function dayPct(day: ChallengeDay | null) {
+  function dayPct(day: ChallengeDay | null, q: Record<string, number[]> = pending) {
     if (!day || !day.targets.length) return day?.status === 'done' ? 100 : 0;
-    return Math.round(day.targets.reduce((a, t) => a + pct(t), 0) / day.targets.length);
+    return Math.round(day.targets.reduce((a, t) => a + pct(t, q), 0) / day.targets.length);
   }
 
   function addSet(name: string, amount: number) {
@@ -237,7 +237,7 @@
     return clsx(
       'aspect-square rounded-full flex items-center justify-center text-[10px] font-semibold transition-transform',
       d.status === 'done' && 'bg-accent-500 text-white',
-      d.status === 'partial' && 'bg-accent-200 text-accent-800 dark:bg-accent-900/60 dark:text-accent-200',
+      d.status === 'partial' && 'bg-accent-200 text-accent-800 dark:bg-accent-800 dark:text-accent-100',
       d.status === 'today' && 'ring-2 ring-accent-500 text-accent-600 dark:text-accent-300 animate-pulse',
       d.status === 'missed' && 'border border-dashed border-gray-300 text-gray-400 dark:border-gray-600',
       d.status === 'open' && 'border border-gray-200 text-gray-400 dark:border-gray-700',
@@ -308,7 +308,7 @@
             {:else}Finished{/if}
           </h1>
         </div>
-        <div class="flex items-center gap-1.5 rounded-full bg-accent-50 dark:bg-accent-900/30 px-3 py-1.5 text-accent-600 dark:text-accent-300">
+        <div class="flex items-center gap-1.5 rounded-full bg-accent-50 dark:bg-accent-900 px-3 py-1.5 text-accent-600 dark:text-accent-300">
           <Flame class="w-5 h-5" />
           <span class="font-bold text-lg leading-none">{mine.streak}</span>
           <span class="text-xs">day streak</span>
@@ -353,10 +353,10 @@
                   stroke-linecap="round"
                   class="stroke-accent-500 transition-all duration-700"
                   stroke-dasharray={CIRC}
-                  stroke-dashoffset={CIRC * (1 - dayPct(todayEntry) / 100)}
+                  stroke-dashoffset={CIRC * (1 - dayPct(todayEntry, pending) / 100)}
                 />
                 <text x="60" y="60" text-anchor="middle" dominant-baseline="central" class="rotate-90 origin-center fill-current text-2xl font-bold">
-                  {#if todayEntry.status === 'done'}✓{:else}{dayPct(todayEntry)}%{/if}
+                  {#if todayEntry.status === 'done'}✓{:else}{dayPct(todayEntry, pending)}%{/if}
                 </text>
               </svg>
               <div>
@@ -370,12 +370,12 @@
             <div class="space-y-4">
               {#each todayEntry.targets as t (t.name)}
                 {@const isReps = t.target_reps != null}
-                {@const done = doneOf(t)}
+                {@const done = doneOf(t, pending)}
                 {@const goal = goalOf(t)}
                 <div class="rounded-xl border border-gray-200 dark:border-gray-700 p-3">
                   <div class="flex items-baseline justify-between gap-2">
                     <p class="font-semibold flex items-center gap-1.5">
-                      {#if pct(t) >= 100}<Check class="w-4 h-4 text-accent-500" />{/if}{t.name}
+                      {#if pct(t, pending) >= 100}<Check class="w-4 h-4 text-accent-500" />{/if}{t.name}
                     </p>
                     <p class="text-sm tabular-nums">
                       <span class="font-bold">{isReps ? done : fmtSecs(done)}</span>
@@ -383,7 +383,7 @@
                     </p>
                   </div>
                   <div class="h-2 rounded-full bg-gray-100 dark:bg-gray-700 mt-2 overflow-hidden">
-                    <div class="h-full rounded-full bg-accent-500 transition-all duration-500" style="width:{pct(t)}%" />
+                    <div class="h-full rounded-full bg-accent-500 transition-all duration-500" style="width:{pct(t, pending)}%" />
                   </div>
                   {#if t.notes}<p class="text-xs text-gray-500 mt-1.5">{t.notes}</p>{/if}
 
@@ -392,7 +392,7 @@
                       {#each pending[t.name] as v, j}
                         <button
                           type="button"
-                          class="text-xs rounded-full bg-accent-100 dark:bg-accent-900/40 text-accent-700 dark:text-accent-200 pl-2 pr-1 py-0.5 flex items-center gap-0.5"
+                          class="text-xs rounded-full bg-accent-100 dark:bg-accent-800 text-accent-700 dark:text-accent-200 pl-2 pr-1 py-0.5 flex items-center gap-0.5"
                           on:click={() => removeSet(t.name, j)}
                           aria-label="Remove this set"
                         >
@@ -482,7 +482,7 @@
             {#if milestoneHit(c).length}
               <div class="flex flex-wrap gap-1.5 mt-3">
                 {#each milestoneHit(c) as m}
-                  <span class="text-xs rounded-full bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 px-2 py-0.5 flex items-center gap-1">
+                  <span class="text-xs rounded-full bg-primary-50 dark:bg-primary-900 text-primary-700 dark:text-primary-300 px-2 py-0.5 flex items-center gap-1">
                     <Trophy class="w-3 h-3" />{m === c.length_days ? 'Finished!' : `${m} days`}
                   </span>
                 {/each}
