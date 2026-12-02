@@ -15,6 +15,10 @@ does not roll the database back — that head is what you would need to
 
 ## [Unreleased]
 
+## [2.26.2] - 2026-12-02
+
+Alembic head: `add_challenges`
+
 ### Added
 
 - Challenge: type a whole set into the box under each movement (15 reps is one set, not a 10 and a 5). For holds the box takes seconds.
@@ -2047,7 +2051,8 @@ PWA, a native Kotlin Android app and a Capacitor wrapper); deployable to Railway
 
 Check out that tag to recover anything 0.2.0 removed.
 
-[Unreleased]: https://github.com/vkotaru/askesis.app/compare/v2.26.1...HEAD
+[Unreleased]: https://github.com/vkotaru/askesis.app/compare/v2.26.2...HEAD
+[2.26.2]: https://github.com/vkotaru/askesis.app/compare/v2.26.1...v2.26.2
 [2.26.1]: https://github.com/vkotaru/askesis.app/compare/v2.26.0...v2.26.1
 [2.26.0]: https://github.com/vkotaru/askesis.app/compare/v2.25.2...v2.26.0
 [2.25.2]: https://github.com/vkotaru/askesis.app/compare/v2.25.1...v2.25.2
