@@ -15,6 +15,10 @@ does not roll the database back — that head is what you would need to
 
 ## [Unreleased]
 
+### Changed
+
+- A more compact look throughout: text, spacing and controls are about 6% smaller (root size 15px), so more fits on a phone screen. The text-size setting scales on top of it. Text fields stay at 16px on touch screens so iPhone doesn't zoom in when you tap one.
+
 ## [2.26.3] - 2026-12-02
 
 Alembic head: `add_challenges`

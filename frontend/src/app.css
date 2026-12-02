@@ -14,7 +14,7 @@
   --bottom-nav: calc(3.5rem + env(safe-area-inset-bottom, 0px));
   --dock-safe: 0px;
   --font-sans: 'Space Grotesk', system-ui, sans-serif;
-  --content-font-size: 16px;
+  --content-font-size: 1rem;
 
   /* Default color scheme: forest */
   --color-primary-50: #f1f8f4;
@@ -38,6 +38,26 @@
   --color-accent-700: #c03d22;
   --color-accent-800: #9e3520;
   --color-accent-900: #833221;
+}
+
+/* Density. Tailwind's sizes are rem, so the root size scales text, padding,
+   gaps, buttons and the tab bar together: 15px is about 6% tighter than the
+   browser's 16px everywhere at once, which per-component padding edits could
+   not do evenly. The text-size setting (--content-font-size) is in rem too, so
+   it scales on top of this. Pixel sizes (text-[11px]) are deliberately fixed. */
+html {
+  font-size: 15px;
+}
+
+/* iOS Safari zooms the page into any focused field whose text is under 16px,
+   and does not zoom back out. With a 15px root every rem-sized field would
+   trigger it, so on touch screens fields stay at 16px whatever their class. */
+@media (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
 }
 
 body {

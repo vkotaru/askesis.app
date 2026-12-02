@@ -196,16 +196,17 @@ function applySettings(settings: UserSettings) {
     root.classList.remove('dark');
   }
 
-  // Font size - map presets to pixel values
+  // Font size - presets in rem, so they follow the root size (app.css sets
+  // the density there) instead of fighting it.
   const fontSizeMap: Record<string, string> = {
-    'xs': '12px',
-    'sm': '14px',
-    'medium': '16px',
-    'lg': '18px',
-    'xl': '20px',
-    '2xl': '24px',
+    'xs': '0.75rem',
+    'sm': '0.875rem',
+    'medium': '1rem',
+    'lg': '1.125rem',
+    'xl': '1.25rem',
+    '2xl': '1.5rem',
   };
-  root.style.setProperty('--content-font-size', fontSizeMap[settings.font_size] || '16px');
+  root.style.setProperty('--content-font-size', fontSizeMap[settings.font_size] || '1rem');
 
   // Font family - set CSS variable so body inherits it
   root.style.setProperty('--font-sans', FONT_MAP[settings.font_family] || FONT_MAP['space-grotesk']);
