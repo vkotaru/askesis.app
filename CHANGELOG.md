@@ -15,6 +15,11 @@ does not roll the database back — that head is what you would need to
 
 ## [Unreleased]
 
+### Added
+
+- Challenge: type a whole set into the box under each movement (15 reps is one set, not a 10 and a 5). For holds the box takes seconds.
+- Challenge: tap a movement's name to see how to do it, using the form notes, muscle group and video link from the exercise library.
+
 ## [2.26.1] - 2026-12-02
 
 Alembic head: `add_challenges`

@@ -26,7 +26,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session, selectinload
 
 from app import planning
-from app.models import Activity, Challenge, ChallengeTarget, Exercise
+from app.models import Activity, Challenge, ChallengeTarget, Exercise, ExerciseCatalog
 
 MAX_LENGTH_DAYS = 366
 MAX_TARGETS_PER_DAY = 30
@@ -332,6 +332,28 @@ def _match(per_day: dict[Any, _Done], target: ChallengeTarget) -> _Done:
     return per_day.get(("name", target.name.strip().lower()), _Done())
 
 
+def _movements(db: Session, challenge: Challenge) -> dict[str, dict[str, Any]]:
+    """How to do each movement in the plan, from the exercise library.
+
+    Keyed by catalog id (as a string, since it becomes a JSON object key), once
+    per challenge rather than on every day's targets. A target without a
+    library row has no entry; the page then shows only the plan's own note.
+    """
+    ids = {t.catalog_id for t in challenge.targets if t.catalog_id is not None}
+    if not ids:
+        return {}
+    rows = db.query(ExerciseCatalog).filter(ExerciseCatalog.id.in_(ids)).all()
+    return {
+        str(r.id): {
+            "name": r.name,
+            "muscle_group": r.muscle_group,
+            "video_url": r.video_url,
+            "notes": r.notes,
+        }
+        for r in rows
+    }
+
+
 def progress(db: Session, challenge: Challenge, today: date) -> dict[str, Any]:
     """Every day of the challenge with its targets, what was done, and a status.
 
@@ -405,6 +427,7 @@ def progress(db: Session, challenge: Challenge, today: date) -> dict[str, Any]:
     return {
         "id": challenge.id,
         "name": challenge.name,
+        "movements": _movements(db, challenge),
         "start_date": challenge.start_date.isoformat(),
         "end_date": end.isoformat(),
         "length_days": challenge.length_days,

@@ -25,7 +25,12 @@ def library(db: Session):
         [
             ExerciseCatalog(name="Push-up", tracking_type="reps"),
             ExerciseCatalog(name="Squat", tracking_type="reps"),
-            ExerciseCatalog(name="Plank", tracking_type="time"),
+            ExerciseCatalog(
+                name="Plank",
+                tracking_type="time",
+                video_url="https://example.test/plank",
+                notes="Squeeze glutes",
+            ),
         ]
     )
     db.commit()
@@ -201,3 +206,13 @@ def test_mcp_tools_round_trip(db, user, library):
             start_date="2026-12-01",
             days=[{"day": 1, "targets": [{"name": "Burpee", "reps": 1}]}],
         )
+
+
+def test_progress_carries_how_to_from_the_library(db, user, library):
+    ch = C.save_challenge(db, user.id, **_plan())
+    db.commit()
+    p = C.progress(db, ch, today=START)
+    plank = next(t for t in p["days"][0]["targets"] if t["name"] == "Plank")
+    how = p["movements"][str(plank["catalog_id"])]
+    assert how["video_url"] == "https://example.test/plank"
+    assert how["notes"] == "Squeeze glutes"

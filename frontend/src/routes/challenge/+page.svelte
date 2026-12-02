@@ -19,7 +19,7 @@
    * the logged sets themselves go through the real offline queue.
    */
   import { onDestroy, onMount } from 'svelte';
-  import { Flame, Timer, Plus, X, Check, Moon, Trophy, Loader2, Square, Play } from 'lucide-svelte';
+  import { Flame, Timer, Plus, X, Check, Moon, Trophy, Loader2, Square, Play, Info, PlayCircle, ChevronDown } from 'lucide-svelte';
   import { clsx } from 'clsx';
   import { api, type ChallengeBoard, type ChallengeDay, type ChallengeProgress, type ChallengeTargetProgress } from '$lib/api/client';
   import { offlineApi } from '$lib/stores/data';
@@ -167,6 +167,25 @@
     } catch {
       /* not supported */
     }
+  }
+
+  // A whole set typed in (15 reps is one set, not a 10 and a 5).
+  let typed: Record<string, string> = {};
+  function addTyped(name: string) {
+    const v = Math.round(Number(typed[name]));
+    if (!Number.isFinite(v) || v <= 0 || v > 10000) return;
+    addSet(name, v);
+    typed = { ...typed, [name]: '' };
+  }
+
+  // Tapping a movement's name shows how to do it.
+  let howOpen: string | null = null;
+  function howTo(t: ChallengeTargetProgress) {
+    return t.catalog_id != null ? (mine?.movements?.[String(t.catalog_id)] ?? null) : null;
+  }
+  function safeUrl(u: string | null | undefined) {
+    // Only web links: the URL came from the library, which the connector writes.
+    return u && /^https?:\/\//i.test(u) ? u : null;
   }
 
   function removeSet(name: string, index: number) {
@@ -468,11 +487,23 @@
                 {@const isReps = t.target_reps != null}
                 {@const done = doneOf(t, pending)}
                 {@const goal = goalOf(t)}
+                {@const how = howTo(t)}
                 <div class="rounded-xl border border-gray-200 dark:border-gray-700 p-3">
                   <div class="flex items-baseline justify-between gap-2">
-                    <p class="font-semibold flex items-center gap-1.5">
-                      {#if pct(t, pending) >= 100}<Check class="w-4 h-4 text-accent-500" />{/if}{t.name}
-                    </p>
+                    <button
+                      type="button"
+                      class="font-semibold flex items-center gap-1.5 text-left min-w-0"
+                      aria-expanded={howOpen === t.name}
+                      on:click={() => (howOpen = howOpen === t.name ? null : t.name)}
+                    >
+                      {#if pct(t, pending) >= 100}<Check class="w-4 h-4 shrink-0 text-accent-500" />{/if}
+                      <span>{t.name}</span>
+                      {#if how?.notes || safeUrl(how?.video_url) || how?.muscle_group}
+                        <Info class="w-4 h-4 shrink-0 text-gray-400" />
+                      {:else}
+                        <ChevronDown class={clsx('w-4 h-4 shrink-0 text-gray-300 transition-transform', howOpen === t.name && 'rotate-180')} />
+                      {/if}
+                    </button>
                     <p class="text-sm tabular-nums">
                       <span class="font-bold">{isReps ? done : fmtSecs(done)}</span>
                       <span class="text-gray-400">/ {isReps ? goal : fmtSecs(goal)}{isReps ? '' : ''}</span>
@@ -482,6 +513,33 @@
                     <div class="h-full rounded-full bg-accent-500 transition-all duration-500" style="width:{pct(t, pending)}%" />
                   </div>
                   {#if t.notes}<p class="text-xs text-gray-500 mt-1.5">{t.notes}</p>{/if}
+
+                  {#if howOpen === t.name}
+                    <div class="mt-2 rounded-lg bg-gray-50 dark:bg-gray-800 p-3 text-sm space-y-2">
+                      {#if how?.muscle_group}
+                        <span class="inline-block text-xs rounded-full bg-gray-200 dark:bg-gray-700 px-2 py-0.5">{how.muscle_group}</span>
+                      {/if}
+                      {#if how?.notes}
+                        <p class="whitespace-pre-line text-gray-700 dark:text-gray-300">{how.notes}</p>
+                      {/if}
+                      {#if safeUrl(how?.video_url)}
+                        <a
+                          href={safeUrl(how?.video_url)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="inline-flex items-center gap-1.5 font-semibold text-accent-600 dark:text-accent-300"
+                        >
+                          <PlayCircle class="w-5 h-5" />Watch how
+                        </a>
+                      {/if}
+                      {#if !how?.notes && !safeUrl(how?.video_url) && !how?.muscle_group}
+                        <p class="text-gray-500 text-xs">
+                          No how-to saved for this movement yet. Ask Claude to add form notes or a video link to it in the
+                          exercise library.
+                        </p>
+                      {/if}
+                    </div>
+                  {/if}
 
                   {#if (pending[t.name] ?? []).length}
                     <div class="flex flex-wrap gap-1.5 mt-2">
@@ -540,6 +598,27 @@
                       {/each}
                     {/if}
                   </div>
+
+                  <!-- One set, typed: 15 reps is one set, not a 10 and a 5. -->
+                  <form class="flex gap-2 mt-2" on:submit|preventDefault={() => addTyped(t.name)}>
+                    <input
+                      type="number"
+                      inputmode="numeric"
+                      min="1"
+                      max="10000"
+                      class="input flex-1 min-w-0 h-11"
+                      placeholder={isReps ? 'Reps in one set' : 'Seconds held'}
+                      aria-label={isReps ? `Reps in one set of ${t.name}` : `Seconds held, ${t.name}`}
+                      bind:value={typed[t.name]}
+                    />
+                    <button
+                      type="submit"
+                      class="h-11 px-4 rounded-xl bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900 font-semibold disabled:opacity-40 active:scale-95"
+                      disabled={!(Number(typed[t.name]) > 0)}
+                    >
+                      Add set
+                    </button>
+                  </form>
                 </div>
               {/each}
             </div>

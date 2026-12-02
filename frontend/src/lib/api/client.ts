@@ -685,9 +685,19 @@ export interface ChallengeDay {
   targets: ChallengeTargetProgress[];
 }
 
+export interface ChallengeMovement {
+  name: string;
+  muscle_group: string | null;
+  video_url: string | null;
+  notes: string | null;
+}
+
 export interface ChallengeProgress {
   id: number;
   name: string;
+  /** How-to from the exercise library, keyed by catalog id. Absent in a board
+   *  cached by a version older than 2.26.2. */
+  movements?: Record<string, ChallengeMovement>;
   start_date: string;
   end_date: string;
   length_days: number;
