@@ -15,6 +15,14 @@ does not roll the database back — that head is what you would need to
 
 ## [Unreleased]
 
+### Changed
+
+- On phones, navigation is a bottom tab bar (Home · Challenge · Log · Activities · More; Routines replaces Activities in strength mode) instead of the left icon rail, so pages get the full screen width. Nutrition and Trends are under More. The watch sync button moved to the top bar.
+
+### Fixed
+
+- Challenge: the "Everyone's done today" banner no longer shows on a day everyone rested.
+
 ## [2.25.2] - 2026-11-29
 
 Alembic head: `add_challenges`

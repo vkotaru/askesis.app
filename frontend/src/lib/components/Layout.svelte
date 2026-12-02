@@ -40,9 +40,16 @@
   // already had. Filtering this list relabelled the rows while leaving the
   // previous icons in place, so "Daily Log" appeared with the Shared icon.
   $: visibleNav = navItems.filter((item) => routeAllowed($settings.app_mode, item.href));
-  // The rail shows the daily drivers; the drawer shows all of visibleNav. See
-  // PRIMARY_NAV in lib/appMode.ts for why the rail is not simply everything.
-  $: railNav = visibleNav.filter((item) => isPrimaryNav($settings.app_mode, item.href));
+  // The phone's tabs are the daily drivers; the drawer shows all of visibleNav.
+  // See PRIMARY_NAV in lib/appMode.ts for why the tabs are not everything.
+  $: tabNav = visibleNav.filter((item) => isPrimaryNav($settings.app_mode, item.href));
+  // A tab label has about 70px; the sidebar's names do not all fit.
+  const TAB_LABEL: Record<string, string> = { '/': 'Home', '/daily-log': 'Log' };
+  // A tab is active for its whole section (/activities/12 lights Activities),
+  // except Home, which would otherwise match every path.
+  function tabActive(href: string, path: string) {
+    return href === '/' ? path === '/' : path === href || path.startsWith(href + '/');
+  }
 
   // Sign-out has to erase this account's offline cache: the browser is shared
   // (household app), and anything left in IndexedDB is readable by whoever
@@ -136,7 +143,8 @@
       <h1 class="text-xl font-bold bg-gradient-to-r from-primary-600 to-primary-400 bg-clip-text text-transparent">
         Askesis
       </h1>
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-1">
+        <GarminSyncButton variant="header" />
         <SyncStatus />
         <button
           on:click|stopPropagation={() => (showMobileMenu = !showMobileMenu)}
@@ -297,18 +305,18 @@
   </aside>
 
   <!-- Main content -->
-  <!-- pl-14 clears the mobile icon rail below; the rail is fixed, so it takes
-       no flow space of its own.
+  <!-- The bottom padding clears the phone's tab bar below (--bottom-nav, 0 on
+       desktop); the bar is fixed, so it takes no flow space of its own.
 
        `min-w-0` is load-bearing. A flex item's `min-width` defaults to `auto`,
        which means it refuses to shrink below its content's minimum width — so
        one page that was too wide (the workout screen's set rows) made <main>
        itself wider than the viewport, and the *document* scrolled sideways.
        On a phone that pans the visual viewport, which drags the fixed header
-       and the fixed nav rail off the edge with it: the screenshots of "parts
+       and the fixed nav off the edge with it: the screenshots of "parts
        moving all around" are this one missing class. Overflow inside a page is
        now that page's problem, not the whole app's. -->
-  <main class="flex-1 min-w-0 overflow-x-hidden overflow-y-auto pt-14 pl-12 md:pt-0 md:pl-0">
+  <main class="flex-1 min-w-0 overflow-x-hidden overflow-y-auto pt-14 md:pt-0" style="padding-bottom: var(--bottom-nav);">
     <!-- Above the content, inside the scroll container: a running workout has
          to be visible from wherever you have wandered to, without covering the
          page you went there for. -->
@@ -318,68 +326,53 @@
     </div>
   </main>
 
-  <!-- Mobile icon rail.
-       Replaces a horizontally scrollable bottom bar. That bar put eleven
-       destinations in a strip about five fit on, so reaching the rest meant
-       scrolling a nav that gave no sign it scrolled, and it ate the bottom of
-       every page on the screen where vertical space is scarcest.
-       A rail keeps navigation one tap away (a drawer alone would make it two)
-       and mirrors the desktop sidebar, so the app is laid out the same way at
-       both sizes. Icons only at 48px; the hamburger above still opens the full
-       labelled menu, which is also the accessible path to the same links.
+  <!-- Phone tab bar.
+       History: a horizontally scrolling bottom bar (eleven destinations in a
+       strip about five fit, scrolling with no sign that it scrolled) was
+       replaced in 2026-09 by a 48px left icon rail. The rail cost an eighth of
+       the screen's width on every page, which wrapped exercise names and
+       totals on the challenge page, and sat away from the thumb. So it is a
+       bottom bar again, but a fixed one: four labelled tabs from PRIMARY_NAV
+       plus More, never scrolling. More opens the same labelled drawer as the
+       hamburger. The watch sync moved to the header.
 
-       It shows PRIMARY_NAV, not everything. Fourteen identical grey glyphs in a
-       column is not navigation you can read — the rail works only while it is
-       short enough to learn by position. The rest live one tap away behind
-       "More", which opens the same labelled drawer as the hamburger. -->
+       Anything else docked to the bottom of the screen sits on top of this bar
+       through --bottom-nav (app.css). -->
   <nav
-    class="md:hidden fixed left-0 top-14 bottom-0 z-40 w-12 flex flex-col items-center gap-1 overflow-y-auto scrollbar-hide bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 py-2 pb-safe"
+    class="md:hidden fixed inset-x-0 bottom-0 z-40 bg-white/95 dark:bg-gray-800/95 backdrop-blur border-t border-gray-200 dark:border-gray-700 pb-safe"
     aria-label="Primary"
   >
-    {#each railNav as { href, icon: Icon, label, color } (href)}
-      {@const isActive = currentPath === href}
-      <a
-        {href}
-        title={label}
-        aria-label={label}
-        aria-current={isActive ? 'page' : undefined}
-        class={clsx(
-          'relative flex items-center justify-center w-9 h-9 rounded-xl flex-shrink-0 transition-colors',
-          isActive
-            ? 'bg-gray-100 dark:bg-gray-700'
-            : 'text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700/50'
-        )}
-      >
-        <!-- The colour alone would not carry the active state for a
-             colour-blind user, so it is doubled with a bar on the edge. -->
-        {#if isActive}
-          <span
-            class="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r bg-primary-500"
-            aria-hidden="true"
-          ></span>
-        {/if}
-        <Icon size={20} class={isActive ? color : ''} />
-      </a>
-    {/each}
+    <div class="flex h-14">
+      {#each tabNav as { href, icon: Icon, label, color } (href)}
+        {@const isActive = tabActive(href, currentPath)}
+        <a
+          {href}
+          aria-current={isActive ? 'page' : undefined}
+          class={clsx(
+            'flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 transition-colors',
+            isActive ? 'text-gray-900 dark:text-white' : 'text-gray-400 dark:text-gray-500'
+          )}
+        >
+          <!-- Active is colour + weight + a pill behind the icon, so it does not
+               rest on colour alone. -->
+          <span class={clsx('px-3.5 py-0.5 rounded-full transition-colors', isActive && 'bg-gray-100 dark:bg-gray-700')}>
+            <Icon size={22} class={isActive ? color : ''} />
+          </span>
+          <span class={clsx('text-[11px] leading-none truncate max-w-full', isActive && 'font-semibold')}>{TAB_LABEL[href] ?? label}</span>
+        </a>
+      {/each}
 
-    <!-- The watch sync, directly under the five: one tap from any page. -->
-    <GarminSyncButton variant="rail" />
-
-    <!-- Everything the rail does not show. Labelled, because an ellipsis icon
-         on its own reads as "settings" to about half of people. The separator
-         above it says these are a different kind of thing from the five. -->
-    {#if visibleNav.length > railNav.length}
-      <div class="w-6 border-t border-gray-200 dark:border-gray-700 my-1" aria-hidden="true"></div>
-      <button
-        type="button"
-        on:click|stopPropagation={() => (showMobileMenu = true)}
-        aria-label="More sections"
-        class="flex flex-col items-center justify-center w-9 h-9 rounded-xl flex-shrink-0 text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
-      >
-        <MoreHorizontal size={18} />
-        <span class="text-[8px] leading-none mt-0.5">More</span>
-      </button>
-    {/if}
+      {#if visibleNav.length > tabNav.length}
+        <button
+          type="button"
+          on:click|stopPropagation={() => (showMobileMenu = true)}
+          class="flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 text-gray-400 dark:text-gray-500"
+        >
+          <span class="px-3.5 py-0.5"><MoreHorizontal size={22} /></span>
+          <span class="text-[11px] leading-none">More</span>
+        </button>
+      {/if}
+    </div>
   </nav>
 
   <!-- Unsent-changes prompt. Signing out wipes this device's copy of the
@@ -453,14 +446,5 @@
   /* Safe area for devices with home indicator */
   .pb-safe {
     padding-bottom: env(safe-area-inset-bottom, 0px);
-  }
-
-  /* Hide scrollbar but keep scroll */
-  .scrollbar-hide {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
-  .scrollbar-hide::-webkit-scrollbar {
-    display: none;
   }
 </style>

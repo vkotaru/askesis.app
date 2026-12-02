@@ -7,6 +7,12 @@
 @tailwind utilities;
 
 :root {
+  /* The phone's bottom tab bar (Layout.svelte). Anything fixed to the bottom
+     of the screen sits at `bottom: var(--bottom-nav)` so the bar never covers
+     it; the bar itself already pads the home-indicator area, so a docked
+     element adds --dock-safe (0 on a phone) instead of the safe-area inset. */
+  --bottom-nav: calc(3.5rem + env(safe-area-inset-bottom, 0px));
+  --dock-safe: 0px;
   --font-sans: 'Space Grotesk', system-ui, sans-serif;
   --content-font-size: 16px;
 
@@ -126,4 +132,11 @@ body {
 
 ::-webkit-scrollbar-thumb:hover {
   @apply bg-gray-400 dark:bg-gray-500;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --bottom-nav: 0px;
+    --dock-safe: env(safe-area-inset-bottom, 0px);
+  }
 }

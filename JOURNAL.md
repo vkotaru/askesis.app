@@ -21,6 +21,29 @@ dead ends we still remembered, not every step.
 
 ---
 
+## 2026-12-02 — The phone nav is a bottom tab bar again
+
+The September rail (a 48px icon column on the left) replaced a bottom bar that
+scrolled sideways through eleven destinations. Two things changed since: the
+rail was cut to the daily drivers (PRIMARY_NAV), and the challenge page made the
+rail's cost visible. An eighth of the width went on every page, so long movement
+names and their "0 / 32" totals wrapped. The old bar's real fault was scrolling,
+not being at the bottom. So it is a bottom bar again, fixed at four labelled tabs
+plus More, and it never scrolls. PRIMARY_NAV is now four per mode: Nutrition and
+Trends (full) and Exercises and Trends (strength) went behind More.
+
+- **Anything docked to the bottom sits above the bar via `--bottom-nav`**
+  (app.css: 3.5rem plus the safe area on a phone, 0 at `md`). `--dock-safe` is
+  the home-indicator padding a docked element still needs. It is 0 on a phone,
+  where the bar already covers that strip. Four elements use it: the workout
+  rest bar, the challenge "Log N sets" button, the update prompt and the
+  Garmin toast. A new fixed-bottom element that uses `bottom-0` will hide
+  behind the tabs.
+- **The watch sync is back in the header.** It started there and moved to the
+  rail because a grey icon by the sync dot read as status. It now keeps the
+  cardio colour and a real tap target. If it gets missed again, the dashboard
+  is the next place to try, not a sixth tab.
+
 ## 2026-11-29 — Challenges count from the log; deploy applies the grants
 
 **What changed.** A `challenges` + `challenge_targets` plan per account, a

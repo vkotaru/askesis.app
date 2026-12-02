@@ -40,7 +40,8 @@
 
 {#if show}
   <div
-    class="fixed bottom-4 left-4 right-4 z-50 mx-auto max-w-md rounded-lg border border-primary-200 bg-white p-4 shadow-lg dark:border-primary-700 dark:bg-gray-800 sm:left-auto sm:right-4"
+    style="bottom: calc(1rem + var(--bottom-nav) + var(--dock-safe));"
+    class="fixed left-4 right-4 z-50 mx-auto max-w-md rounded-lg border border-primary-200 bg-white p-4 shadow-lg dark:border-primary-700 dark:bg-gray-800 sm:left-auto sm:right-4"
     role="alert"
   >
     <div class="flex items-center gap-3">

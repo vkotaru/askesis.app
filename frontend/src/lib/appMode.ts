@@ -75,7 +75,8 @@ export const MODE_DEFINITIONS: ModeDefinition[] = [
 ];
 
 /**
- * The handful of destinations the icon rail shows.
+ * The handful of destinations the phone's bottom tab bar shows (it was a
+ * left icon rail until 2026-12; the reasoning below is from then and holds).
  *
  * The rail was every section the mode allowed — fourteen icons in full mode,
  * a column of grey glyphs taller than the content beside it, most of which
@@ -91,14 +92,18 @@ export const MODE_DEFINITIONS: ModeDefinition[] = [
  * Per mode, because the daily drivers differ: a gym-only account reaches for
  * Routines and Exercises as often as the other reaches for Nutrition.
  */
+//
+// Since 2026-12 these are the phone's bottom tabs, and a tab bar holds five at
+// most before labels stop fitting: four destinations plus More. Nutrition and
+// Trends moved behind More; they are one tap further, the challenge is not.
 const PRIMARY_NAV: Record<AppMode, string[]> = {
   // '/challenge' while one is running: it is the thing opened every day.
-  full: ['/', '/challenge', '/daily-log', '/nutrition', '/activities', '/trends'],
+  full: ['/', '/challenge', '/daily-log', '/activities'],
   // Not '/workout': a live session is reached from the dashboard's Start
   // button and from the running-session bar, and it has no nav entry to point
   // at. Daily Log is here instead, because body weight is the thing a lifter
   // types by hand every morning.
-  strength: ['/', '/challenge', '/daily-log', '/routines', '/exercises', '/trends'],
+  strength: ['/', '/challenge', '/daily-log', '/routines'],
 };
 
 export function isPrimaryNav(mode: AppMode | string | null | undefined, path: string): boolean {

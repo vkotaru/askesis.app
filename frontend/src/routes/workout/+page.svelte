@@ -698,8 +698,8 @@
        it runs, so it must not cover the rows. -->
   {#if restLeft !== null}
     <div
-      class="fixed bottom-0 right-0 left-12 md:left-0 z-40 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700"
-      style="padding-bottom: env(safe-area-inset-bottom);"
+      class="fixed right-0 left-0 z-40 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700"
+      style="bottom: var(--bottom-nav); padding-bottom: var(--dock-safe);"
     >
       {#if restLeft > 0}
         <div class="h-1 bg-primary-100 dark:bg-primary-900/40">

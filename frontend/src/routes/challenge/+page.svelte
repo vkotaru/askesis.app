@@ -96,7 +96,9 @@
       if (!c || !c.today_day) return false;
       const s = c.days[c.today_day - 1].status;
       return s === 'done' || s === 'rest';
-    });
+    }) &&
+    // A day everyone rested is not a team effort worth a banner.
+    board.people.some((p) => p.challenge?.today_day && p.challenge.days[p.challenge.today_day - 1].status === 'done');
   $: pendingCount = Object.values(pending).reduce((n, sets) => n + sets.length, 0);
 
   function localISO(d = new Date()) {
@@ -691,7 +693,8 @@
 
 <!-- Sticky log button while sets are queued -->
 {#if pendingCount}
-  <div class="fixed inset-x-0 bottom-0 z-30 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:pl-64 pointer-events-none">
+  <div class="fixed inset-x-0 z-30 p-3 md:pl-64 pointer-events-none"
+    style="bottom: var(--bottom-nav); padding-bottom: calc(0.75rem + var(--dock-safe));">
     <div class="max-w-3xl mx-auto pointer-events-auto">
       <button
         type="button"

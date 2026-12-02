@@ -4,10 +4,12 @@
    *
    * The sync lived only on the Settings page, which is three taps and a scroll
    * from the dashboard — and it is the thing you reach for *because* the
-   * dashboard is showing yesterday's steps. So it lives with the navigation:
-   * in the icon rail on a phone, in the sidebar's list on a desktop. (It was
-   * first in the phone header beside the sync dot, which is not where anyone
-   * looks for an action — the request had been the side rail.)
+   * dashboard is showing yesterday's steps. So it stays one tap away: in the
+   * phone's header, in the sidebar's list on a desktop. (History: it started
+   * in the header, moved to the phone's side rail because a grey icon by the
+   * sync dot read as status, and came back to the header in 2026-12 when the
+   * rail became a bottom tab bar with no room for it. It is drawn in the
+   * cardio colour, with a tap target, so it reads as a button this time.)
    *
    * **It renders nothing when there is nothing to tap** — no watch configured,
    * or the configured one is the other person's; see `garminShown`. When it is
@@ -31,8 +33,8 @@
     watchGarmin,
   } from '$lib/garmin';
 
-  /** `rail`: the phone's 48px icon column. `sidebar`: a row in the desktop nav. */
-  export let variant: 'rail' | 'sidebar' = 'rail';
+  /** `header`: an icon in the phone's top bar. `sidebar`: a row in the desktop nav. */
+  export let variant: 'header' | 'sidebar' = 'header';
 
   let release: (() => void) | null = null;
   let message = '';
@@ -118,8 +120,8 @@
     aria-label={running ? 'Syncing from Garmin' : 'Sync from Garmin now'}
     class={clsx(
       'flex-shrink-0 transition-colors',
-      variant === 'rail'
-        ? 'flex flex-col items-center justify-center w-9 h-9 rounded-xl'
+      variant === 'header'
+        ? 'flex items-center justify-center p-2 rounded-lg'
         : 'w-full flex items-center gap-3 px-4 py-3 rounded-xl mb-1 font-medium',
       enabled
         ? 'text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700/50'
@@ -127,25 +129,23 @@
     )}
   >
     {#if running}
-      <RefreshCw size={variant === 'rail' ? 18 : 20} class="animate-spin text-cardio-500" />
+      <RefreshCw size={20} class="animate-spin text-cardio-500" />
     {:else}
-      <Watch size={variant === 'rail' ? 18 : 20} class={enabled ? 'text-cardio-500' : ''} />
+      <Watch size={20} class={enabled ? 'text-cardio-500' : ''} />
     {/if}
-    {#if variant === 'rail'}
-      <span class="text-[8px] leading-none mt-0.5">{running ? 'Syncing' : 'Sync'}</span>
-    {:else}
+    {#if variant === 'sidebar'}
       <span>{running ? 'Syncing watch…' : 'Sync watch'}</span>
     {/if}
   </button>
 {/if}
 
 {#if message}
-  <!-- Fixed rather than anchored to the button: the button is in a 48px rail
-       on one breakpoint and a sidebar on the other, and a popover positioned
+  <!-- Fixed rather than anchored to the button: the button is in the phone's
+       header on one breakpoint and a sidebar on the other, and a popover positioned
        against it would be clipped or off-screen in one of them. -->
   <div
     class="fixed inset-x-0 bottom-4 z-[60] flex justify-center px-4 pointer-events-none"
-    style="bottom: calc(1rem + env(safe-area-inset-bottom));"
+    style="bottom: calc(1rem + var(--bottom-nav) + var(--dock-safe));"
     role="status"
   >
     <span
