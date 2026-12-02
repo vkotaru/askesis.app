@@ -15,6 +15,10 @@ does not roll the database back — that head is what you would need to
 
 ## [Unreleased]
 
+## [2.26.5] - 2026-12-02
+
+Alembic head: `add_challenges`
+
 ### Fixed
 
 - Phones: the page no longer zooms in when you tap a button twice quickly (e.g. +1 on the challenge page) or tap into a note box, which left it sliding past the screen edges. Pinch-zoom still works.
@@ -2072,7 +2076,8 @@ PWA, a native Kotlin Android app and a Capacitor wrapper); deployable to Railway
 
 Check out that tag to recover anything 0.2.0 removed.
 
-[Unreleased]: https://github.com/vkotaru/askesis.app/compare/v2.26.4...HEAD
+[Unreleased]: https://github.com/vkotaru/askesis.app/compare/v2.26.5...HEAD
+[2.26.5]: https://github.com/vkotaru/askesis.app/compare/v2.26.4...v2.26.5
 [2.26.4]: https://github.com/vkotaru/askesis.app/compare/v2.26.3...v2.26.4
 [2.26.3]: https://github.com/vkotaru/askesis.app/compare/v2.26.2...v2.26.3
 [2.26.2]: https://github.com/vkotaru/askesis.app/compare/v2.26.1...v2.26.2
