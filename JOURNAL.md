@@ -21,6 +21,24 @@ dead ends we still remembered, not every step.
 
 ---
 
+## 2026-12-02 — An app update wiped a half-logged challenge day
+
+Challenge sets tapped but not yet logged were component state. The update
+prompt reloads the page, and it only held back for a running *workout*
+(`hasLiveSession`), not for queued challenge sets. Accepting the v2.26.0
+update mid-session cost that day's tapped sets, and there was nothing to
+recover: they had never left memory. `lib/stores/challenge.ts` now keeps the
+draft in localStorage, keyed by account, challenge and date, and gives
+SWUpdatePrompt a count to wait on.
+
+- **Rule:** anything a person builds up over minutes before saving needs both
+  guards: it survives a reload, and the update prompt waits for it. A new
+  page with a "save at the end" flow needs both, not one.
+- **Svelte 4 trap:** restoring the draft from a reactive block (`$: if (key)
+  pending = saved`) left `pendingCount` at 0. A reactive statement that
+  assigns a variable does not re-run the statements *before* it in the same
+  tick. The restore runs from `load()` instead.
+
 ## 2026-12-02 — The phone nav is a bottom tab bar again
 
 The September rail (a 48px icon column on the left) replaced a bottom bar that

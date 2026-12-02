@@ -15,6 +15,10 @@ does not roll the database back — that head is what you would need to
 
 ## [Unreleased]
 
+### Fixed
+
+- Challenge: sets you've tapped but not yet logged are kept on the phone, so a reload, a closed tab or an app update no longer loses them. The update prompt also waits while sets are queued, as it already does during a workout.
+
 ## [2.26.0] - 2026-12-02
 
 Alembic head: `add_challenges`

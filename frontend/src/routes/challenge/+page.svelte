@@ -23,6 +23,7 @@
   import { clsx } from 'clsx';
   import { api, type ChallengeBoard, type ChallengeDay, type ChallengeProgress, type ChallengeTargetProgress } from '$lib/api/client';
   import { offlineApi } from '$lib/stores/data';
+  import { challengeDraftCount, readDraft, writeDraft } from '$lib/stores/challenge';
 
   const CACHE_KEY = 'askesis.challengeBoard';
   const MILESTONES = [7, 14, 21, 30];
@@ -46,7 +47,10 @@
   let timerBuzzed = false;
 
   onMount(load);
-  onDestroy(stopTicker);
+  onDestroy(() => {
+    stopTicker();
+    challengeDraftCount.set(0);
+  });
 
   function readCache(): ChallengeBoard | null {
     try {
@@ -69,6 +73,7 @@
     try {
       board = await api.getChallengeBoard();
       writeCache(board);
+      restoreDraft();
       stale = false;
       error = '';
     } catch {
@@ -76,6 +81,7 @@
       if (cached) {
         board = cached;
         stale = true;
+        restoreDraft();
       } else {
         error = navigator.onLine ? 'Could not load the challenge.' : 'Offline, and no saved copy of the board yet.';
       }
@@ -100,6 +106,29 @@
     // A day everyone rested is not a team effort worth a banner.
     board.people.some((p) => p.challenge?.today_day && p.challenge.days[p.challenge.today_day - 1].status === 'done');
   $: pendingCount = Object.values(pending).reduce((n, sets) => n + sets.length, 0);
+  $: challengeDraftCount.set(pendingCount);
+
+  // Queued sets survive a reload (see lib/stores/challenge.ts). Restored once,
+  // from load() when the board first arrives; saved on every change after.
+  // The restore is imperative on purpose: a reactive block that assigns
+  // `pending` does not re-run the blocks above it in the same tick, so
+  // pendingCount stayed 0 and the restored sets had no Log button.
+  let draftRestored = false;
+  function draftKeyOf(b: ChallengeBoard | null) {
+    const p = b?.people.find((x) => x.is_me);
+    const c = p?.challenge;
+    const d = c?.today_day ? c.days[c.today_day - 1] : null;
+    return p && c && d && d.status !== 'rest' ? ([p.user_id, c.id, d.date] as const) : null;
+  }
+  function restoreDraft() {
+    const k = draftKeyOf(board);
+    if (draftRestored || !k) return;
+    draftRestored = true;
+    const saved = readDraft(...k);
+    if (Object.keys(saved).length && !Object.values(pending).some((x) => x.length)) pending = saved;
+  }
+  $: draftKey = draftKeyOf(board);
+  $: if (draftKey && draftRestored) writeDraft(...draftKey, pending);
 
   function localISO(d = new Date()) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

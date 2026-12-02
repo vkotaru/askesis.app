@@ -2,6 +2,7 @@
   import { useRegisterSW } from 'virtual:pwa-register/svelte';
   import { RefreshCw, X } from 'lucide-svelte';
   import { hasLiveSession } from '$lib/stores/workout';
+  import { challengeDraftCount } from '$lib/stores/challenge';
 
   const { needRefresh, updateServiceWorker } = useRegisterSW({
     onRegisteredSW(swUrl: string, registration: ServiceWorkerRegistration | undefined) {
@@ -27,7 +28,8 @@
    * defers the offer until the session is finished — the service worker still
    * installs in the background exactly as before.
    */
-  $: show = $needRefresh && !dismissed && !$hasLiveSession;
+  // The same for challenge sets tapped but not yet logged (lib/stores/challenge.ts).
+  $: show = $needRefresh && !dismissed && !$hasLiveSession && $challengeDraftCount === 0;
 
   function handleUpdate() {
     updateServiceWorker(true);
