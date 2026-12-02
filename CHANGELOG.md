@@ -15,6 +15,10 @@ does not roll the database back — that head is what you would need to
 
 ## [Unreleased]
 
+## [2.26.0] - 2026-12-02
+
+Alembic head: `add_challenges`
+
 ### Changed
 
 - On phones, navigation is a bottom tab bar (Home · Challenge · Log · Activities · More; Routines replaces Activities in strength mode) instead of the left icon rail, so pages get the full screen width. Nutrition and Trends are under More. The watch sync button moved to the top bar.
@@ -2030,7 +2034,8 @@ PWA, a native Kotlin Android app and a Capacitor wrapper); deployable to Railway
 
 Check out that tag to recover anything 0.2.0 removed.
 
-[Unreleased]: https://github.com/vkotaru/askesis.app/compare/v2.25.2...HEAD
+[Unreleased]: https://github.com/vkotaru/askesis.app/compare/v2.26.0...HEAD
+[2.26.0]: https://github.com/vkotaru/askesis.app/compare/v2.25.2...v2.26.0
 [2.25.2]: https://github.com/vkotaru/askesis.app/compare/v2.25.1...v2.25.2
 [2.25.1]: https://github.com/vkotaru/askesis.app/compare/v2.25.0...v2.25.1
 [2.25.0]: https://github.com/vkotaru/askesis.app/compare/v2.24.3...v2.25.0
