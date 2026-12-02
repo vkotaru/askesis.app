@@ -15,6 +15,10 @@ does not roll the database back — that head is what you would need to
 
 ## [Unreleased]
 
+## [2.26.1] - 2026-12-02
+
+Alembic head: `add_challenges`
+
 ### Fixed
 
 - Challenge: sets you've tapped but not yet logged are kept on the phone, so a reload, a closed tab or an app update no longer loses them. The update prompt also waits while sets are queued, as it already does during a workout.
@@ -2038,7 +2042,8 @@ PWA, a native Kotlin Android app and a Capacitor wrapper); deployable to Railway
 
 Check out that tag to recover anything 0.2.0 removed.
 
-[Unreleased]: https://github.com/vkotaru/askesis.app/compare/v2.26.0...HEAD
+[Unreleased]: https://github.com/vkotaru/askesis.app/compare/v2.26.1...HEAD
+[2.26.1]: https://github.com/vkotaru/askesis.app/compare/v2.26.0...v2.26.1
 [2.26.0]: https://github.com/vkotaru/askesis.app/compare/v2.25.2...v2.26.0
 [2.25.2]: https://github.com/vkotaru/askesis.app/compare/v2.25.1...v2.25.2
 [2.25.1]: https://github.com/vkotaru/askesis.app/compare/v2.25.0...v2.25.1
