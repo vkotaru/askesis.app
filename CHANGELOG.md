@@ -15,6 +15,10 @@ does not roll the database back — that head is what you would need to
 
 ## [Unreleased]
 
+## [2.26.4] - 2026-12-02
+
+Alembic head: `add_challenges`
+
 ### Changed
 
 - A more compact look throughout: text, spacing and controls are about 6% smaller (root size 15px), so more fits on a phone screen. The text-size setting scales on top of it. Text fields stay at 16px on touch screens so iPhone doesn't zoom in when you tap one.
@@ -2063,7 +2067,8 @@ PWA, a native Kotlin Android app and a Capacitor wrapper); deployable to Railway
 
 Check out that tag to recover anything 0.2.0 removed.
 
-[Unreleased]: https://github.com/vkotaru/askesis.app/compare/v2.26.3...HEAD
+[Unreleased]: https://github.com/vkotaru/askesis.app/compare/v2.26.4...HEAD
+[2.26.4]: https://github.com/vkotaru/askesis.app/compare/v2.26.3...v2.26.4
 [2.26.3]: https://github.com/vkotaru/askesis.app/compare/v2.26.2...v2.26.3
 [2.26.2]: https://github.com/vkotaru/askesis.app/compare/v2.26.1...v2.26.2
 [2.26.1]: https://github.com/vkotaru/askesis.app/compare/v2.26.0...v2.26.1
