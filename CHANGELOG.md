@@ -15,6 +15,10 @@ does not roll the database back — that head is what you would need to
 
 ## [Unreleased]
 
+## [2.26.3] - 2026-12-02
+
+Alembic head: `add_challenges`
+
 ### Added
 
 - Challenge: add a note to any movement ("lower back tight on set 2") and to the day as a whole. Notes are sent with Log (or on their own with "Save note"), kept on the phone until then, and shown on the day's board. The connector's `get_challenge` now returns each day's `session_notes`, so Claude can read them before suggesting changes to the coming days.
@@ -2055,7 +2059,8 @@ PWA, a native Kotlin Android app and a Capacitor wrapper); deployable to Railway
 
 Check out that tag to recover anything 0.2.0 removed.
 
-[Unreleased]: https://github.com/vkotaru/askesis.app/compare/v2.26.2...HEAD
+[Unreleased]: https://github.com/vkotaru/askesis.app/compare/v2.26.3...HEAD
+[2.26.3]: https://github.com/vkotaru/askesis.app/compare/v2.26.2...v2.26.3
 [2.26.2]: https://github.com/vkotaru/askesis.app/compare/v2.26.1...v2.26.2
 [2.26.1]: https://github.com/vkotaru/askesis.app/compare/v2.26.0...v2.26.1
 [2.26.0]: https://github.com/vkotaru/askesis.app/compare/v2.25.2...v2.26.0
