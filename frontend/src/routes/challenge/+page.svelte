@@ -19,11 +19,11 @@
    * the logged sets themselves go through the real offline queue.
    */
   import { onDestroy, onMount } from 'svelte';
-  import { Flame, Timer, Plus, X, Check, Moon, Trophy, Loader2, Square, Play, Info, PlayCircle, ChevronDown } from 'lucide-svelte';
+  import { Flame, Timer, Plus, X, Check, Moon, Trophy, Loader2, Square, Play, Info, PlayCircle, ChevronDown, MessageSquare } from 'lucide-svelte';
   import { clsx } from 'clsx';
   import { api, type ChallengeBoard, type ChallengeDay, type ChallengeProgress, type ChallengeTargetProgress } from '$lib/api/client';
   import { offlineApi } from '$lib/stores/data';
-  import { challengeDraftCount, readDraft, writeDraft } from '$lib/stores/challenge';
+  import { challengeDraftCount, draftSize, readDraft, writeDraft } from '$lib/stores/challenge';
 
   const CACHE_KEY = 'askesis.challengeBoard';
   const MILESTONES = [7, 14, 21, 30];
@@ -36,6 +36,17 @@
 
   // Queued sets per target name: reps or seconds, one entry per set.
   let pending: Record<string, number[]> = {};
+  // Notes written today, sent with the next Log: per movement and for the
+  // session. Claude reads them back through get_challenge (session_notes).
+  let notes: Record<string, string> = {};
+  let dayNote = '';
+  let noteOpen: Record<string, boolean> = {};
+  // Server limits (routers/activities.py): ExerciseCreate.notes 500,
+  // ActivityCreate.notes 2000. The day note leaves room for movement notes
+  // that land in the session note (see logPending).
+  const EX_NOTE_MAX = 500;
+  const DAY_NOTE_MAX = 1000;
+  const SESSION_NOTE_MAX = 2000;
   let saving = false;
   let celebrate = false;
 
@@ -106,7 +117,8 @@
     // A day everyone rested is not a team effort worth a banner.
     board.people.some((p) => p.challenge?.today_day && p.challenge.days[p.challenge.today_day - 1].status === 'done');
   $: pendingCount = Object.values(pending).reduce((n, sets) => n + sets.length, 0);
-  $: challengeDraftCount.set(pendingCount);
+  $: noteCount = draftSize({ sets: {}, notes, dayNote }).notes;
+  $: challengeDraftCount.set(pendingCount + noteCount);
 
   // Queued sets survive a reload (see lib/stores/challenge.ts). Restored once,
   // from load() when the board first arrives; saved on every change after.
@@ -125,10 +137,13 @@
     if (draftRestored || !k) return;
     draftRestored = true;
     const saved = readDraft(...k);
-    if (Object.keys(saved).length && !Object.values(pending).some((x) => x.length)) pending = saved;
+    if (!Object.values(pending).some((x) => x.length)) pending = saved.sets;
+    if (!Object.values(notes).some((x) => x.trim())) notes = saved.notes;
+    if (!dayNote.trim()) dayNote = saved.dayNote;
+    noteOpen = Object.fromEntries(Object.entries(notes).filter(([, n]) => n.trim()).map(([k2]) => [k2, true]));
   }
   $: draftKey = draftKeyOf(board);
-  $: if (draftKey && draftRestored) writeDraft(...draftKey, pending);
+  $: if (draftKey && draftRestored) writeDraft(...draftKey, { sets: pending, notes, dayNote });
 
   function localISO(d = new Date()) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -231,16 +246,18 @@
   }
 
   async function logPending() {
-    if (!mine || !todayEntry || !pendingCount || saving) return;
+    if (!mine || !todayEntry || !(pendingCount || noteCount) || saving) return;
     saving = true;
     const wasDone = todayEntry.status === 'done';
     try {
+      const note = (name: string) => (notes[name] ?? '').trim();
       const exercises = todayEntry.targets
         .filter((t) => (pending[t.name] ?? []).length)
         .map((t, i) => ({
           name: t.name,
           catalog_id: t.catalog_id,
           position: i,
+          notes: note(t.name) || undefined,
           sets_detail: (pending[t.name] ?? []).map((v, j) => ({
             set_number: j + 1,
             set_type: 'working' as const,
@@ -248,12 +265,36 @@
             duration_seconds: t.target_reps != null ? null : v,
           })),
         }));
+      // A note for a movement with no sets this time cannot ride on an
+      // exercise row: a movement logged without sets counts as done
+      // (challenges.py, "did it, no numbers"). It goes on the session's note
+      // instead, named, which get_challenge reads back the same way.
+      let sessionNote = [
+        dayNote.trim(),
+        ...todayEntry.targets
+          .filter((t) => !(pending[t.name] ?? []).length && note(t.name))
+          .map((t) => `${t.name}: ${note(t.name)}`),
+      ]
+        .filter(Boolean)
+        .join('\n');
+      // The server refuses a longer one (ActivityCreate.notes), and a refused
+      // create would sit in the offline queue failing. Only reachable by
+      // writing essays in several boxes at once; the day note itself is
+      // capped well below it.
+      if (sessionNote.length > SESSION_NOTE_MAX) sessionNote = sessionNote.slice(0, SESSION_NOTE_MAX - 1) + '…';
       await offlineApi.createActivity({
         date: localISO(),
-        name: `${mine.name} · Day ${todayEntry.day}`,
+        name: `${mine.name} · Day ${todayEntry.day}${exercises.length ? '' : ' · note'}`,
         activity_type: 'strength',
+        notes: sessionNote || undefined,
         exercises,
       });
+      // Shown at once, before the server's copy comes back.
+      const written = [
+        ...exercises.filter((e) => e.notes).map((e) => ({ exercise: e.name, note: e.notes as string })),
+        ...(sessionNote ? [{ exercise: null, note: sessionNote }] : []),
+      ];
+      todayEntry.session_notes = [...(todayEntry.session_notes ?? []), ...written];
       // Fold the sets into what is shown, so the ring moves even offline.
       for (const t of todayEntry.targets) {
         const add = (pending[t.name] ?? []).reduce((a, b) => a + b, 0);
@@ -262,8 +303,11 @@
         t.met = t.logged_without_numbers || (t.target_reps != null ? t.done_reps >= t.target_reps : t.done_seconds >= (t.target_seconds ?? 0));
       }
       if (todayEntry.targets.every((t) => t.met)) todayEntry.status = 'done';
-      else todayEntry.status = 'partial';
+      else if (pendingCount) todayEntry.status = 'partial';
       pending = {};
+      notes = {};
+      dayNote = '';
+      noteOpen = {};
       board = board;
       if (!wasDone && todayEntry.status === 'done') {
         celebrate = true;
@@ -277,7 +321,7 @@
       // The server's count is the real one; refresh when we can.
       load();
     } catch (e) {
-      error = e instanceof Error ? e.message : 'Could not save those sets.';
+      error = e instanceof Error ? e.message : 'Could not save that.';
     } finally {
       saving = false;
     }
@@ -599,6 +643,12 @@
                     {/if}
                   </div>
 
+                  {#each (todayEntry.session_notes ?? []).filter((n) => n.exercise === t.name) as n}
+                    <p class="mt-2 text-xs text-gray-600 dark:text-gray-400 flex gap-1.5">
+                      <MessageSquare class="w-3.5 h-3.5 shrink-0 mt-px" />{n.note}
+                    </p>
+                  {/each}
+
                   <!-- One set, typed: 15 reps is one set, not a 10 and a 5. -->
                   <form class="flex gap-2 mt-2" on:submit|preventDefault={() => addTyped(t.name)}>
                     <input
@@ -619,8 +669,46 @@
                       Add set
                     </button>
                   </form>
+
+                  {#if noteOpen[t.name]}
+                    <textarea
+                      class="input w-full mt-2 text-sm"
+                      rows="2"
+                      maxlength={EX_NOTE_MAX}
+                      placeholder="How did it feel? e.g. lower back tight on the last set"
+                      aria-label={`Note on ${t.name}`}
+                      bind:value={notes[t.name]}
+                    />
+                  {:else}
+                    <button
+                      type="button"
+                      class="mt-2 text-xs text-gray-500 flex items-center gap-1"
+                      on:click={() => (noteOpen = { ...noteOpen, [t.name]: true })}
+                    >
+                      <MessageSquare class="w-3.5 h-3.5" />Add a note
+                    </button>
+                  {/if}
                 </div>
               {/each}
+            </div>
+
+            <!-- The session's note. Claude reads these back before changing the
+                 coming days, so pain and "too easy" belong here. -->
+            <div class="mt-4">
+              <label class="text-sm font-semibold" for="day-note">How did today go?</label>
+              {#each (todayEntry.session_notes ?? []).filter((n) => n.exercise === null) as n}
+                <p class="mt-1 text-xs text-gray-600 dark:text-gray-400 whitespace-pre-line flex gap-1.5">
+                  <MessageSquare class="w-3.5 h-3.5 shrink-0 mt-px" />{n.note}
+                </p>
+              {/each}
+              <textarea
+                id="day-note"
+                class="input w-full mt-1.5 text-sm"
+                rows="2"
+                maxlength={DAY_NOTE_MAX}
+                placeholder="Anything Claude should know before planning the next days: pain, soreness, too easy…"
+                bind:value={dayNote}
+              />
             </div>
           {/if}
         </div>
@@ -773,6 +861,11 @@
                     {/each}
                   </ul>
                 {/if}
+                {#each d.session_notes ?? [] as n}
+                  <p class="mt-1.5 text-xs text-gray-600 dark:text-gray-400 whitespace-pre-line flex gap-1.5">
+                    <MessageSquare class="w-3.5 h-3.5 shrink-0 mt-px" />{n.exercise ? `${n.exercise}: ` : ''}{n.note}
+                  </p>
+                {/each}
               </div>
             {/if}
 
@@ -800,7 +893,7 @@
 </div>
 
 <!-- Sticky log button while sets are queued -->
-{#if pendingCount}
+{#if pendingCount || noteCount}
   <div class="fixed inset-x-0 z-30 p-3 md:pl-64 pointer-events-none"
     style="bottom: var(--bottom-nav); padding-bottom: calc(0.75rem + var(--dock-safe));">
     <div class="max-w-3xl mx-auto pointer-events-auto">
@@ -811,7 +904,11 @@
         on:click={logPending}
       >
         {#if saving}<Loader2 class="w-5 h-5 animate-spin" />{:else}<Play class="w-5 h-5" />{/if}
-        Log {pendingCount} set{pendingCount === 1 ? '' : 's'}
+        {#if pendingCount}
+          Log {pendingCount} set{pendingCount === 1 ? '' : 's'}{noteCount ? ' + note' : ''}
+        {:else}
+          Save note{noteCount === 1 ? '' : 's'}
+        {/if}
       </button>
     </div>
   </div>

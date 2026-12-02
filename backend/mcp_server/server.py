@@ -289,8 +289,12 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
         "missed, rest, today, upcoming). Targets are day totals -- 40 squats "
         "is met by 2x20. Progress comes from logged sessions; to record "
         "today's work, call log_workout with the challenge's movement names "
-        "(one set per round, reps or duration_seconds). Without a name, "
-        "returns the challenge running today."
+        "(one set per round, reps or duration_seconds). Each day also has "
+        "session_notes: what the person wrote that day, per movement "
+        "(exercise) or for the whole session (exercise null) -- pain, "
+        "soreness, too easy. Read them before suggesting changes to the "
+        "coming days, and change the plan with save_challenge only when "
+        "asked. Without a name, returns the challenge running today."
     ),
     "list_exercises": (
         "The exercise library: every movement available to log, with its muscle "

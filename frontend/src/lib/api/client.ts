@@ -683,6 +683,9 @@ export interface ChallengeDay {
   date: string;
   status: ChallengeDayStatus;
   targets: ChallengeTargetProgress[];
+  /** What was written that day: per movement, or for the session (exercise
+   *  null). Absent in a board cached before 2.26.3. */
+  session_notes?: { exercise: string | null; note: string }[];
 }
 
 export interface ChallengeMovement {

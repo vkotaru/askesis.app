@@ -15,6 +15,10 @@ does not roll the database back — that head is what you would need to
 
 ## [Unreleased]
 
+### Added
+
+- Challenge: add a note to any movement ("lower back tight on set 2") and to the day as a whole. Notes are sent with Log (or on their own with "Save note"), kept on the phone until then, and shown on the day's board. The connector's `get_challenge` now returns each day's `session_notes`, so Claude can read them before suggesting changes to the coming days.
+
 ## [2.26.2] - 2026-12-02
 
 Alembic head: `add_challenges`

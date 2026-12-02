@@ -21,6 +21,21 @@ dead ends we still remembered, not every step.
 
 ---
 
+## 2026-12-02 — Challenge notes, and where a note without sets goes
+
+Notes the person writes on the challenge page are for Claude, through
+`get_challenge`'s per-day `session_notes`. They use the two note fields a
+session already has (`Exercise.notes`, `Activity.notes`), not a new table.
+
+- **A note on a movement with no sets this time can't go on an exercise row.**
+  A movement logged without sets counts as done ("did it, no numbers", the
+  connector's rule). It goes into the session note as "Name: note" instead.
+- **The server's limits are the client's limits:** `ExerciseCreate.notes` 500,
+  `ActivityCreate.notes` 2000. The first draft allowed 1000 in a movement's box,
+  and the server would have refused it. A refused create sits in the offline
+  queue failing, so the boxes are capped and the combined session note is
+  truncated, not sent over the limit. Found in review, not by a test.
+
 ## 2026-12-02 — An app update wiped a half-logged challenge day
 
 Challenge sets tapped but not yet logged were component state. The update

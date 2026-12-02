@@ -326,6 +326,28 @@ def _tally(sessions: list[Activity]) -> dict[date, dict[Any, _Done]]:
     return out
 
 
+def _session_notes(sessions: list[Activity]) -> dict[date, list[dict[str, Any]]]:
+    """What the person wrote about each day: lower back sore, wrist fine...
+
+    Read back to Claude through get_challenge so the next days can be adjusted.
+    Two places hold it: a movement's note (`Exercise.notes`, the session note,
+    not the library's form cues) and the session's own note (`Activity.notes`),
+    which is also where the page puts a note for a movement logged without sets.
+    """
+    out: dict[date, list[dict[str, Any]]] = {}
+    for act in sorted(sessions, key=lambda a: (a.date, a.id or 0)):
+        for ex in act.exercises:
+            if ex.notes and ex.notes.strip():
+                out.setdefault(act.date, []).append(
+                    {"exercise": ex.name, "note": ex.notes.strip()}
+                )
+        if act.notes and act.notes.strip():
+            out.setdefault(act.date, []).append(
+                {"exercise": None, "note": act.notes.strip()}
+            )
+    return out
+
+
 def _match(per_day: dict[Any, _Done], target: ChallengeTarget) -> _Done:
     if target.catalog_id is not None and ("id", target.catalog_id) in per_day:
         return per_day[("id", target.catalog_id)]
@@ -375,6 +397,7 @@ def progress(db: Session, challenge: Challenge, today: date) -> dict[str, Any]:
     )
     tally = _tally(sessions)
     active_dates = {a.date for a in sessions}
+    notes_by_date = _session_notes(sessions)
     rest = parse_rest_days(challenge.rest_days)
 
     by_day: dict[int, list[ChallengeTarget]] = {}
@@ -421,7 +444,13 @@ def progress(db: Session, challenge: Challenge, today: date) -> dict[str, Any]:
         else:
             status = "today" if d == today else "missed"
         days.append(
-            {"day": n, "date": d.isoformat(), "status": status, "targets": targets}
+            {
+                "day": n,
+                "date": d.isoformat(),
+                "status": status,
+                "targets": targets,
+                "session_notes": notes_by_date.get(d, []),
+            }
         )
 
     return {

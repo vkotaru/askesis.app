@@ -216,3 +216,26 @@ def test_progress_carries_how_to_from_the_library(db, user, library):
     how = p["movements"][str(plank["catalog_id"])]
     assert how["video_url"] == "https://example.test/plank"
     assert how["notes"] == "Squeeze glutes"
+
+
+def test_progress_reads_back_the_days_notes(db, user, library):
+    ch = C.save_challenge(db, user.id, **_plan())
+    db.commit()
+    history_log.log_workout(
+        db,
+        user.id,
+        START,
+        "Challenge",
+        exercises=[
+            {"name": "Push-up", "notes": "lower back sore", "sets": [{"reps": 5}]}
+        ],
+        notes="Plank: wrists hurt",
+        allow_duplicate=True,
+    )
+    db.commit()
+    day1 = C.progress(db, ch, today=START)["days"][0]
+    assert day1["session_notes"] == [
+        {"exercise": "Push-up", "note": "lower back sore"},
+        {"exercise": None, "note": "Plank: wrists hurt"},
+    ]
+    assert C.progress(db, ch, today=START)["days"][1]["session_notes"] == []
