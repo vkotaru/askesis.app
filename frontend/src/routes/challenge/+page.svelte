@@ -526,7 +526,7 @@
               </div>
             </div>
 
-            <div class="space-y-4">
+            <div class="space-y-3">
               {#each todayEntry.targets as t (t.name)}
                 {@const isReps = t.target_reps != null}
                 {@const done = doneOf(t, pending)}
@@ -548,7 +548,7 @@
                         <ChevronDown class={clsx('w-4 h-4 shrink-0 text-gray-300 transition-transform', howOpen === t.name && 'rotate-180')} />
                       {/if}
                     </button>
-                    <p class="text-sm tabular-nums">
+                    <p class="text-sm tabular-nums whitespace-nowrap shrink-0">
                       <span class="font-bold">{isReps ? done : fmtSecs(done)}</span>
                       <span class="text-gray-400">/ {isReps ? goal : fmtSecs(goal)}{isReps ? '' : ''}</span>
                     </p>
@@ -606,7 +606,7 @@
                         <button
                           type="button"
                           class={clsx(
-                            'min-w-[3.5rem] h-12 rounded-xl font-bold text-lg active:scale-95 transition-transform select-none',
+                            'min-w-[3.25rem] h-11 rounded-xl font-bold text-base active:scale-95 transition-transform select-none',
                             k === 3 || (v === goal - done && v > 10)
                               ? 'bg-accent-500 text-white'
                               : 'bg-gray-100 dark:bg-gray-700'
@@ -619,7 +619,7 @@
                     {:else if timerFor === t.name}
                       <button
                         type="button"
-                        class="flex-1 h-14 rounded-xl bg-accent-500 text-white font-bold text-2xl tabular-nums flex items-center justify-center gap-2 active:scale-95"
+                        class="flex-1 h-12 rounded-xl bg-accent-500 text-white font-bold text-2xl tabular-nums flex items-center justify-center gap-2 active:scale-95"
                         on:click={stopTimer}
                       >
                         <Square class="w-5 h-5" />{fmtSecs(elapsed())}
@@ -628,7 +628,7 @@
                     {:else}
                       <button
                         type="button"
-                        class="flex-1 h-12 rounded-xl bg-gray-100 dark:bg-gray-700 font-semibold flex items-center justify-center gap-2 active:scale-95"
+                        class="flex-1 h-11 rounded-xl bg-gray-100 dark:bg-gray-700 font-semibold flex items-center justify-center gap-2 active:scale-95"
                         on:click={() => startTimer(t.name)}
                       >
                         <Timer class="w-5 h-5" />Start hold
@@ -636,7 +636,7 @@
                       {#each [15, 30] as v}
                         <button
                           type="button"
-                          class="w-14 h-12 rounded-xl bg-gray-100 dark:bg-gray-700 font-semibold active:scale-95"
+                          class="w-14 h-11 rounded-xl bg-gray-100 dark:bg-gray-700 font-semibold active:scale-95"
                           on:click={() => addSet(t.name, v)}>+{v}s</button
                         >
                       {/each}
@@ -656,14 +656,14 @@
                       inputmode="numeric"
                       min="1"
                       max="10000"
-                      class="input flex-1 min-w-0 h-11"
+                      class="input flex-1 min-w-0 h-10 py-0"
                       placeholder={isReps ? 'Reps in one set' : 'Seconds held'}
                       aria-label={isReps ? `Reps in one set of ${t.name}` : `Seconds held, ${t.name}`}
                       bind:value={typed[t.name]}
                     />
                     <button
                       type="submit"
-                      class="h-11 px-4 rounded-xl bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900 font-semibold disabled:opacity-40 active:scale-95"
+                      class="h-10 px-4 rounded-xl bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900 font-semibold disabled:opacity-40 active:scale-95"
                       disabled={!(Number(typed[t.name]) > 0)}
                     >
                       Add set
@@ -672,7 +672,7 @@
 
                   {#if noteOpen[t.name]}
                     <textarea
-                      class="input w-full mt-2 text-sm"
+                      class="input w-full mt-2"
                       rows="2"
                       maxlength={EX_NOTE_MAX}
                       placeholder="How did it feel? e.g. lower back tight on the last set"
@@ -703,7 +703,7 @@
               {/each}
               <textarea
                 id="day-note"
-                class="input w-full mt-1.5 text-sm"
+                class="input w-full mt-1.5"
                 rows="2"
                 maxlength={DAY_NOTE_MAX}
                 placeholder="Anything Claude should know before planning the next days: pain, soreness, too easy…"

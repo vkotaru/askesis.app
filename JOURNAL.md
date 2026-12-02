@@ -21,6 +21,18 @@ dead ends we still remembered, not every step.
 
 ---
 
+## 2026-12-02 — "The challenge page goes past the screen" was iOS zoom
+
+Measured in headless Chrome at 360/375/390 with long names and every panel
+open, nothing was wider than the viewport. The cause was iOS Safari zooming:
+**double-tap zoom** on rapid +1 taps (no `touch-action: manipulation` anywhere,
+though the workspace mobile baseline lists it) and **zoom-on-focus** into the
+14px note boxes. Once zoomed, the page pans in every direction, which reads as
+"extends beyond the screen". Fix: `touch-action: manipulation` on html, fields
+at 16px on coarse pointers, and `overflow-x: clip` on html/body as a backstop.
+Desktop Chrome reproduces neither cause, so check a "too wide on my phone"
+report against these two before hunting for a wide element.
+
 ## 2026-12-02 — Challenge notes, and where a note without sets goes
 
 Notes the person writes on the challenge page are for Claude, through

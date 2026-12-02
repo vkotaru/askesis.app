@@ -15,6 +15,11 @@ does not roll the database back — that head is what you would need to
 
 ## [Unreleased]
 
+### Fixed
+
+- Phones: the page no longer zooms in when you tap a button twice quickly (e.g. +1 on the challenge page) or tap into a note box, which left it sliding past the screen edges. Pinch-zoom still works.
+- Challenge: a movement's "0 / 32" total stays on one line beside long names, and each movement's card is a little tighter.
+
 ## [2.26.4] - 2026-12-02
 
 Alembic head: `add_challenges`

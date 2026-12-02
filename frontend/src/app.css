@@ -47,6 +47,19 @@
    it scales on top of this. Pixel sizes (text-[11px]) are deliberately fixed. */
 html {
   font-size: 15px;
+  /* No double-tap zoom. Tapping +1 twice quickly on the challenge page is a
+     double-tap to iOS Safari, which zoomed the page in and left it panning
+     past the screen edges. Pinch zoom still works. In the workspace's mobile
+     baseline, and missing here until 2026-12. */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Nothing may widen the page sideways on a phone. `clip`, not `hidden`:
+   hidden makes a scroll container and breaks `position: sticky` inside. */
+html,
+body {
+  overflow-x: clip;
 }
 
 /* iOS Safari zooms the page into any focused field whose text is under 16px,
