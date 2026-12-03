@@ -15,6 +15,10 @@ does not roll the database back — that head is what you would need to
 
 ## [Unreleased]
 
+### Added
+
+- Challenge: edit or delete a saved note. Tap the pencil next to it, under today's movements or in any past day on your board. Editing needs a connection, and if the note was changed somewhere else since you opened it, the edit is refused rather than overwriting that change. Deleting the only note of a notes-only entry removes that entry.
+
 ## [2.26.7] - 2026-12-02
 
 Alembic head: `add_challenges`

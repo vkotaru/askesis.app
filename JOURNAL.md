@@ -21,6 +21,23 @@ dead ends we still remembered, not every step.
 
 ---
 
+## 2026-12-02 — Challenge notes are edited by where they're stored
+
+A challenge note lives in one of two places: a movement's `Exercise.notes`, or
+a line of `Activity.notes` (a movement noted without sets, as "Name: note",
+or the day's own note). So `progress` returns each note with a `ref`: the
+exercise id, or the line numbers in the session note. `PATCH
+/api/challenges/notes` edits by that ref, and only if the stored text still
+matches what the page showed. A stale edit is a 409, never an overwrite.
+
+- **Not through the offline queue,** on purpose. The ref is only known for a
+  note the server returned, and replaying a line-number edit against a note
+  that changed meanwhile would hit the wrong line. Editing is online-only, and
+  the page says so.
+- **Line numbers come from the stored text,** not the stripped display text.
+  The first version reconstructed them after stripping, and it was wrong
+  whenever a note began with a blank line.
+
 ## 2026-12-02 — "The challenge page goes past the screen" was iOS zoom
 
 Measured in headless Chrome at 360/375/390 with long names and every panel
