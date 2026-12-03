@@ -145,10 +145,6 @@
   $: draftKey = draftKeyOf(board);
   $: if (draftKey && draftRestored) writeDraft(...draftKey, { sets: pending, notes, dayNote });
 
-  function localISO(d = new Date()) {
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  }
-
   function fmtSecs(s: number) {
     const m = Math.floor(s / 60);
     const r = Math.round(s % 60);
@@ -283,16 +279,21 @@
       // capped well below it.
       if (sessionNote.length > SESSION_NOTE_MAX) sessionNote = sessionNote.slice(0, SESSION_NOTE_MAX - 1) + '…';
       await offlineApi.createActivity({
-        date: localISO(),
+        // The day on screen, not the phone's clock: they differ for a page
+        // left open over midnight, or a phone and server in different time
+        // zones, and the sets belong to the day the person was looking at.
+        date: todayEntry.date,
         name: `${mine.name} · Day ${todayEntry.day}${exercises.length ? '' : ' · note'}`,
         activity_type: 'strength',
         notes: sessionNote || undefined,
         exercises,
       });
       // Shown at once, before the server's copy comes back.
-      const written = [
-        ...exercises.filter((e) => e.notes).map((e) => ({ exercise: e.name, note: e.notes as string })),
-        ...(sessionNote ? [{ exercise: null, note: sessionNote }] : []),
+      // Same attribution the server gives them back (challenges.py::_attribute):
+      // a movement's note sits under that movement whichever field carried it.
+      const written: { exercise: string | null; note: string }[] = [
+        ...todayEntry.targets.filter((t) => note(t.name)).map((t) => ({ exercise: t.name, note: note(t.name) })),
+        ...(dayNote.trim() ? [{ exercise: null, note: dayNote.trim() }] : []),
       ];
       todayEntry.session_notes = [...(todayEntry.session_notes ?? []), ...written];
       // Fold the sets into what is shown, so the ring moves even offline.

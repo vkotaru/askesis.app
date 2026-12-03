@@ -234,8 +234,29 @@ def test_progress_reads_back_the_days_notes(db, user, library):
     )
     db.commit()
     day1 = C.progress(db, ch, today=START)["days"][0]
+    # "Plank: ..." in the session note is the page's way of noting a movement
+    # with no sets in that Log; it is read back as Plank's.
     assert day1["session_notes"] == [
         {"exercise": "Push-up", "note": "lower back sore"},
-        {"exercise": None, "note": "Plank: wrists hurt"},
+        {"exercise": "Plank", "note": "wrists hurt"},
     ]
     assert C.progress(db, ch, today=START)["days"][1]["session_notes"] == []
+
+
+def test_session_note_keeps_lines_that_name_no_movement(db, user, library):
+    ch = C.save_challenge(db, user.id, **_plan())
+    db.commit()
+    history_log.log_workout(
+        db,
+        user.id,
+        START,
+        "Challenge",
+        notes="Low energy\nNote: slept badly\nplank: shaky",
+        allow_duplicate=True,
+    )
+    db.commit()
+    notes = C.progress(db, ch, today=START)["days"][0]["session_notes"]
+    assert notes == [
+        {"exercise": "Plank", "note": "shaky"},
+        {"exercise": None, "note": "Low energy\nNote: slept badly"},
+    ]

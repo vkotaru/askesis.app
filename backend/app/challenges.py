@@ -354,6 +354,33 @@ def _match(per_day: dict[Any, _Done], target: ChallengeTarget) -> _Done:
     return per_day.get(("name", target.name.strip().lower()), _Done())
 
 
+def _attribute(entries: list[dict[str, Any]], names: list[str]) -> list[dict[str, Any]]:
+    """Give "Name: note" lines in a session note back to their movement.
+
+    The page writes a note for a movement with no sets in that Log into the
+    session note as "Push-Up: lower back sore" (see _session_notes). Matched
+    here against the day's targets, so it shows under Push-Up and reaches
+    Claude attributed. Lines naming no target stay with the session.
+    """
+    by_lower = {n.strip().lower(): n for n in names}
+    out: list[dict[str, Any]] = []
+    for e in entries:
+        if e["exercise"] is not None:
+            out.append(e)
+            continue
+        rest: list[str] = []
+        for line in e["note"].splitlines():
+            head, sep, tail = line.partition(":")
+            name = by_lower.get(head.strip().lower()) if sep else None
+            if name and tail.strip():
+                out.append({"exercise": name, "note": tail.strip()})
+            else:
+                rest.append(line)
+        if "\n".join(rest).strip():
+            out.append({"exercise": None, "note": "\n".join(rest).strip()})
+    return out
+
+
 def _movements(db: Session, challenge: Challenge) -> dict[str, dict[str, Any]]:
     """How to do each movement in the plan, from the exercise library.
 
@@ -449,7 +476,9 @@ def progress(db: Session, challenge: Challenge, today: date) -> dict[str, Any]:
                 "date": d.isoformat(),
                 "status": status,
                 "targets": targets,
-                "session_notes": notes_by_date.get(d, []),
+                "session_notes": _attribute(
+                    notes_by_date.get(d, []), [t.name for t in by_day.get(n, [])]
+                ),
             }
         )
 

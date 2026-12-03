@@ -15,6 +15,11 @@ does not roll the database back — that head is what you would need to
 
 ## [Unreleased]
 
+### Fixed
+
+- Challenge: a note added to a movement after its sets were logged now stays with that movement, on the page and in what the connector reads back. Before, it showed under "How did today go?".
+- Challenge: sets are logged against the day the page shows, not the phone's clock.
+
 ## [2.26.6] - 2026-12-02
 
 Alembic head: `add_challenges`
