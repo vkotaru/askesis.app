@@ -15,6 +15,10 @@ does not roll the database back — that head is what you would need to
 
 ## [Unreleased]
 
+### Fixed
+
+- iPhone: tapping into a field (such as a challenge note) no longer zooms the page in. Pinch-zoom still works.
+
 ## [2.26.5] - 2026-12-02
 
 Alembic head: `add_challenges`

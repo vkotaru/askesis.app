@@ -43,6 +43,18 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     %sveltekit.head%
     <title>Askesis</title>
+    <!-- iOS only: no zoom when a field gets focus. Safari zooms into any
+         field under 16px and stays zoomed, which on the challenge page read as
+         the page "expanding past the screen". app.css already keeps fields at
+         16px on touch screens; this is the backstop for any that slip through.
+         iOS ignores maximum-scale for pinch-zoom (since iOS 10), so people can
+         still zoom by hand. Not set for Android, where it would block pinch. -->
+    <script>
+      if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+        var vp = document.querySelector('meta[name=viewport]');
+        if (vp) vp.setAttribute('content', vp.getAttribute('content') + ', maximum-scale=1');
+      }
+    </script>
   </head>
   <body data-sveltekit-preload-data="hover" class="bg-surface-light dark:bg-surface-dark text-gray-900 dark:text-gray-100">
     <div style="display: contents">%sveltekit.body%</div>
