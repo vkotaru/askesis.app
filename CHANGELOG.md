@@ -15,6 +15,10 @@ does not roll the database back — that head is what you would need to
 
 ## [Unreleased]
 
+## [2.26.7] - 2026-12-02
+
+Alembic head: `add_challenges`
+
 ### Fixed
 
 - Challenge: a note added to a movement after its sets were logged now stays with that movement, on the page and in what the connector reads back. Before, it showed under "How did today go?".
@@ -2089,7 +2093,8 @@ PWA, a native Kotlin Android app and a Capacitor wrapper); deployable to Railway
 
 Check out that tag to recover anything 0.2.0 removed.
 
-[Unreleased]: https://github.com/vkotaru/askesis.app/compare/v2.26.6...HEAD
+[Unreleased]: https://github.com/vkotaru/askesis.app/compare/v2.26.7...HEAD
+[2.26.7]: https://github.com/vkotaru/askesis.app/compare/v2.26.6...v2.26.7
 [2.26.6]: https://github.com/vkotaru/askesis.app/compare/v2.26.5...v2.26.6
 [2.26.5]: https://github.com/vkotaru/askesis.app/compare/v2.26.4...v2.26.5
 [2.26.4]: https://github.com/vkotaru/askesis.app/compare/v2.26.3...v2.26.4
