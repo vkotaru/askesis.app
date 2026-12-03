@@ -15,6 +15,10 @@ does not roll the database back — that head is what you would need to
 
 ## [Unreleased]
 
+## [2.27.0] - 2026-12-02
+
+Alembic head: `add_challenges`
+
 ### Added
 
 - Challenge: edit or delete a saved note. Tap the pencil next to it, under today's movements or in any past day on your board. Editing needs a connection, and if the note was changed somewhere else since you opened it, the edit is refused rather than overwriting that change. Deleting the only note of a notes-only entry removes that entry.
@@ -2097,7 +2101,8 @@ PWA, a native Kotlin Android app and a Capacitor wrapper); deployable to Railway
 
 Check out that tag to recover anything 0.2.0 removed.
 
-[Unreleased]: https://github.com/vkotaru/askesis.app/compare/v2.26.7...HEAD
+[Unreleased]: https://github.com/vkotaru/askesis.app/compare/v2.27.0...HEAD
+[2.27.0]: https://github.com/vkotaru/askesis.app/compare/v2.26.7...v2.27.0
 [2.26.7]: https://github.com/vkotaru/askesis.app/compare/v2.26.6...v2.26.7
 [2.26.6]: https://github.com/vkotaru/askesis.app/compare/v2.26.5...v2.26.6
 [2.26.5]: https://github.com/vkotaru/askesis.app/compare/v2.26.4...v2.26.5
