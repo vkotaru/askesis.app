@@ -128,6 +128,35 @@ def list_challenges(
     ]
 
 
+class NoteEdit(BaseModel):
+    """One note from a day's `session_notes`, by its `ref`, and its new text."""
+
+    activity_id: int
+    exercise_id: int | None = None
+    lines: list[int] | None = Field(None, max_length=200)
+    #: The movement a session-note line is attributed to ("Name: note").
+    exercise: str | None = Field(None, max_length=100)
+    old: str = Field(..., max_length=C.MAX_SESSION_NOTE)
+    #: Empty removes the note.
+    new: str = Field("", max_length=C.MAX_SESSION_NOTE)
+
+
+@router.patch("/notes")
+def edit_note(
+    data: NoteEdit,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Edit or remove one of your own challenge notes. Online only."""
+    try:
+        C.edit_note(db, current_user.id, **data.model_dump())
+    except C.ChallengeError as exc:
+        db.rollback()
+        raise _http(exc) from None
+    db.commit()
+    return {"ok": True}
+
+
 @router.get("/{challenge_id}")
 def get_challenge(
     challenge_id: int,

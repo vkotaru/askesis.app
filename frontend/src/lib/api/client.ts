@@ -685,7 +685,22 @@ export interface ChallengeDay {
   targets: ChallengeTargetProgress[];
   /** What was written that day: per movement, or for the session (exercise
    *  null). Absent in a board cached before 2.26.3. */
-  session_notes?: { exercise: string | null; note: string }[];
+  session_notes?: ChallengeNote[];
+}
+
+/** Where a challenge note is stored: a movement's own note, or line numbers
+ *  in the session's note. Passed back unchanged to edit it. */
+export interface ChallengeNoteRef {
+  activity_id: number;
+  exercise_id?: number;
+  lines?: number[];
+}
+
+export interface ChallengeNote {
+  exercise: string | null;
+  note: string;
+  /** Absent on a note shown before the server confirmed it. */
+  ref?: ChallengeNoteRef;
 }
 
 export interface ChallengeMovement {
@@ -1073,6 +1088,18 @@ export const api = {
   // Challenges
   getChallengeBoard: () => fetchJSON<ChallengeBoard>('/api/challenges/board'),
   deleteChallenge: (id: number) => fetchJSON(`/api/challenges/${id}`, { method: 'DELETE' }),
+  // Edit or remove (new: '') one of your own challenge notes. Online only:
+  // refuses with 409 if the note changed since it was shown.
+  editChallengeNote: (note: ChallengeNote, newText: string) =>
+    fetchJSON<{ ok: boolean }>('/api/challenges/notes', {
+      method: 'PATCH',
+      body: JSON.stringify({
+        ...note.ref,
+        exercise: note.ref?.exercise_id != null ? null : note.exercise,
+        old: note.note,
+        new: newText,
+      }),
+    }),
 
   // Training Plans
   getRaceDistances: () => fetchJSON<RaceDistanceInfo[]>('/api/training/distances'),

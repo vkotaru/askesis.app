@@ -23,6 +23,7 @@
   import { clsx } from 'clsx';
   import { api, type ChallengeBoard, type ChallengeDay, type ChallengeProgress, type ChallengeTargetProgress } from '$lib/api/client';
   import { offlineApi } from '$lib/stores/data';
+  import ChallengeNoteLine from '$lib/components/ChallengeNoteLine.svelte';
   import { challengeDraftCount, draftSize, readDraft, writeDraft } from '$lib/stores/challenge';
 
   const CACHE_KEY = 'askesis.challengeBoard';
@@ -645,9 +646,7 @@
                   </div>
 
                   {#each (todayEntry.session_notes ?? []).filter((n) => n.exercise === t.name) as n}
-                    <p class="mt-2 text-xs text-gray-600 dark:text-gray-400 flex gap-1.5">
-                      <MessageSquare class="w-3.5 h-3.5 shrink-0 mt-px" />{n.note}
-                    </p>
+                    <ChallengeNoteLine note={n} editable max={EX_NOTE_MAX} on:saved={load} />
                   {/each}
 
                   <!-- One set, typed: 15 reps is one set, not a 10 and a 5. -->
@@ -698,9 +697,7 @@
             <div class="mt-4">
               <label class="text-sm font-semibold" for="day-note">How did today go?</label>
               {#each (todayEntry.session_notes ?? []).filter((n) => n.exercise === null) as n}
-                <p class="mt-1 text-xs text-gray-600 dark:text-gray-400 whitespace-pre-line flex gap-1.5">
-                  <MessageSquare class="w-3.5 h-3.5 shrink-0 mt-px" />{n.note}
-                </p>
+                <ChallengeNoteLine note={n} editable max={DAY_NOTE_MAX} on:saved={load} />
               {/each}
               <textarea
                 id="day-note"
@@ -863,9 +860,13 @@
                   </ul>
                 {/if}
                 {#each d.session_notes ?? [] as n}
-                  <p class="mt-1.5 text-xs text-gray-600 dark:text-gray-400 whitespace-pre-line flex gap-1.5">
-                    <MessageSquare class="w-3.5 h-3.5 shrink-0 mt-px" />{n.exercise ? `${n.exercise}: ` : ''}{n.note}
-                  </p>
+                  <ChallengeNoteLine
+                    note={n}
+                    showName
+                    editable={person.is_me}
+                    max={n.exercise ? EX_NOTE_MAX : DAY_NOTE_MAX}
+                    on:saved={load}
+                  />
                 {/each}
               </div>
             {/if}

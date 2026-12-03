@@ -19,7 +19,7 @@ router's decision; the MCP role cannot read that table, by design.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import func
@@ -333,25 +333,32 @@ def _session_notes(sessions: list[Activity]) -> dict[date, list[dict[str, Any]]]
     Two places hold it: a movement's note (`Exercise.notes`, the session note,
     not the library's form cues) and the session's own note (`Activity.notes`),
     which is also where the page puts a note for a movement logged without sets.
+
+    Each entry carries a `ref` saying where it is stored, which is what
+    `edit_note` takes: an exercise row, or line numbers in a session note.
+    A session note is returned whole here and split by `_attribute`.
     """
     out: dict[date, list[dict[str, Any]]] = {}
     for act in sorted(sessions, key=lambda a: (a.date, a.id or 0)):
         for ex in act.exercises:
             if ex.notes and ex.notes.strip():
                 out.setdefault(act.date, []).append(
-                    {"exercise": ex.name, "note": ex.notes.strip()}
+                    {
+                        "exercise": ex.name,
+                        "note": ex.notes.strip(),
+                        "ref": {"activity_id": act.id, "exercise_id": ex.id},
+                    }
                 )
         if act.notes and act.notes.strip():
             out.setdefault(act.date, []).append(
-                {"exercise": None, "note": act.notes.strip()}
+                {
+                    "exercise": None,
+                    "note": act.notes.strip(),
+                    "ref": {"activity_id": act.id},
+                    "_lines": list(enumerate(act.notes.splitlines())),
+                }
             )
     return out
-
-
-def _match(per_day: dict[Any, _Done], target: ChallengeTarget) -> _Done:
-    if target.catalog_id is not None and ("id", target.catalog_id) in per_day:
-        return per_day[("id", target.catalog_id)]
-    return per_day.get(("name", target.name.strip().lower()), _Done())
 
 
 def _attribute(entries: list[dict[str, Any]], names: list[str]) -> list[dict[str, Any]]:
@@ -360,25 +367,45 @@ def _attribute(entries: list[dict[str, Any]], names: list[str]) -> list[dict[str
     The page writes a note for a movement with no sets in that Log into the
     session note as "Push-Up: lower back sore" (see _session_notes). Matched
     here against the day's targets, so it shows under Push-Up and reaches
-    Claude attributed. Lines naming no target stay with the session.
+    Claude attributed. Lines naming no target stay with the session, together.
     """
     by_lower = {n.strip().lower(): n for n in names}
     out: list[dict[str, Any]] = []
     for e in entries:
-        if e["exercise"] is not None:
+        if "_lines" not in e:
             out.append(e)
             continue
-        rest: list[str] = []
-        for line in e["note"].splitlines():
+        act_id = e["ref"]["activity_id"]
+        rest: list[tuple[int, str]] = []
+        for i, line in e["_lines"]:
             head, sep, tail = line.partition(":")
             name = by_lower.get(head.strip().lower()) if sep else None
             if name and tail.strip():
-                out.append({"exercise": name, "note": tail.strip()})
+                out.append(
+                    {
+                        "exercise": name,
+                        "note": tail.strip(),
+                        "ref": {"activity_id": act_id, "lines": [i]},
+                    }
+                )
             else:
-                rest.append(line)
-        if "\n".join(rest).strip():
-            out.append({"exercise": None, "note": "\n".join(rest).strip()})
+                rest.append((i, line))
+        text = "\n".join(line for _, line in rest).strip()
+        if text:
+            out.append(
+                {
+                    "exercise": None,
+                    "note": text,
+                    "ref": {"activity_id": act_id, "lines": [i for i, _ in rest]},
+                }
+            )
     return out
+
+
+def _match(per_day: dict[Any, _Done], target: ChallengeTarget) -> _Done:
+    if target.catalog_id is not None and ("id", target.catalog_id) in per_day:
+        return per_day[("id", target.catalog_id)]
+    return per_day.get(("name", target.name.strip().lower()), _Done())
 
 
 def _movements(db: Session, challenge: Challenge) -> dict[str, dict[str, Any]]:
@@ -516,3 +543,92 @@ def _streak(days: list[dict[str, Any]], today: date) -> int:
             break
         streak += 1
     return streak
+
+
+#: Server limits the app's own forms already use (routers/activities.py).
+MAX_EXERCISE_NOTE = 500
+MAX_SESSION_NOTE = 2000
+
+
+def edit_note(
+    db: Session,
+    user_id: int,
+    *,
+    activity_id: int,
+    exercise_id: int | None = None,
+    lines: list[int] | None = None,
+    exercise: str | None = None,
+    old: str,
+    new: str,
+) -> None:
+    """Change or remove one note that `progress` returned, by its `ref`.
+
+    `old` is the text the page showed. If the stored note no longer says that
+    (edited from another phone, or in Activities), this refuses with a
+    conflict rather than overwrite what it has not seen. An empty `new`
+    removes the note; a notes-only session left with nothing is deleted.
+
+    A movement's note on a session note line keeps its "Name: " prefix, so it
+    stays attributed (`_attribute`).
+    """
+    act = db.get(Activity, activity_id)
+    if act is None or act.user_id != user_id or act.deleted_at is not None:
+        raise ChallengeError("That note is no longer there.", conflict=True)
+    new = (new or "").strip()
+    old = (old or "").strip()
+
+    if exercise_id is not None:
+        ex = next((e for e in act.exercises if e.id == exercise_id), None)
+        if ex is None or (ex.notes or "").strip() != old:
+            raise ChallengeError(
+                "That note changed since you opened it.", conflict=True
+            )
+        if len(new) > MAX_EXERCISE_NOTE:
+            raise ChallengeError(
+                f"A movement's note is at most {MAX_EXERCISE_NOTE} characters."
+            )
+        ex.notes = new or None
+    else:
+        stored = (act.notes or "").splitlines()
+        idx = sorted(set(lines or []))
+        if not idx or idx[0] < 0 or idx[-1] >= len(stored):
+            raise ChallengeError(
+                "That note changed since you opened it.", conflict=True
+            )
+        if exercise is not None:
+            # One "Name: note" line, attributed to a movement.
+            if len(idx) != 1:
+                raise ChallengeError(
+                    "That note changed since you opened it.", conflict=True
+                )
+            head, sep, tail = stored[idx[0]].partition(":")
+            if (
+                not sep
+                or head.strip().lower() != exercise.strip().lower()
+                or tail.strip() != old
+            ):
+                raise ChallengeError(
+                    "That note changed since you opened it.", conflict=True
+                )
+            replacement = [f"{head.strip()}: {new}"] if new else []
+        else:
+            if "\n".join(stored[i] for i in idx).strip() != old:
+                raise ChallengeError(
+                    "That note changed since you opened it.", conflict=True
+                )
+            replacement = new.splitlines() if new else []
+        kept = [line for i, line in enumerate(stored) if i not in idx]
+        # idx is sorted, so every removed line sits at or after idx[0]: the
+        # replacement goes where the first of them was.
+        kept[idx[0] : idx[0]] = replacement
+        text = "\n".join(kept).strip()
+        if len(text) > MAX_SESSION_NOTE:
+            raise ChallengeError(
+                f"A session's note is at most {MAX_SESSION_NOTE} characters."
+            )
+        act.notes = text or None
+
+    # The sync feed reads updated_at, so other devices pick the edit up.
+    act.updated_at = datetime.utcnow()
+    if not act.exercises and not act.notes:
+        act.deleted_at = act.updated_at

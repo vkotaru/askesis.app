@@ -12,7 +12,7 @@ from app import challenges as C
 from app import history_log
 from app.config import local_today
 from app.main import app
-from app.models import DataShare, ExerciseCatalog, User
+from app.models import Activity, DataShare, ExerciseCatalog, User
 from app.routers.auth import get_current_user
 from mcp_server import tools as T
 
@@ -234,6 +234,8 @@ def test_progress_reads_back_the_days_notes(db, user, library):
     )
     db.commit()
     day1 = C.progress(db, ch, today=START)["days"][0]
+    for n in day1["session_notes"]:
+        n.pop("ref")
     # "Plank: ..." in the session note is the page's way of noting a movement
     # with no sets in that Log; it is read back as Plank's.
     assert day1["session_notes"] == [
@@ -256,7 +258,116 @@ def test_session_note_keeps_lines_that_name_no_movement(db, user, library):
     )
     db.commit()
     notes = C.progress(db, ch, today=START)["days"][0]["session_notes"]
+    for n in notes:
+        n.pop("ref")
     assert notes == [
         {"exercise": "Plank", "note": "shaky"},
         {"exercise": None, "note": "Low energy\nNote: slept badly"},
     ]
+
+
+def _notes(db, ch):
+    return C.progress(db, ch, today=START)["days"][0]["session_notes"]
+
+
+def _edit(db, user, entry, new, **over):
+    kw = dict(entry["ref"], exercise=entry["exercise"], old=entry["note"], new=new)
+    if "exercise_id" in entry["ref"]:
+        kw.pop("exercise")
+    kw.update(over)
+    C.edit_note(db, user.id, **kw)
+    db.commit()
+
+
+def test_edit_and_remove_notes_by_ref(db, user, library):
+    ch = C.save_challenge(db, user.id, **_plan())
+    db.commit()
+    history_log.log_workout(
+        db,
+        user.id,
+        START,
+        "Challenge",
+        exercises=[{"name": "Push-up", "notes": "back sore", "sets": [{"reps": 5}]}],
+        notes="Tired\nPlank: wrists hurt\nslept badly",
+        allow_duplicate=True,
+    )
+    db.commit()
+    by = {(n["exercise"], n["note"]): n for n in _notes(db, ch)}
+    assert set(by) == {
+        ("Push-up", "back sore"),
+        ("Plank", "wrists hurt"),
+        (None, "Tired\nslept badly"),
+    }
+
+    _edit(db, user, by[("Push-up", "back sore")], "back fine now")
+    _edit(db, user, by[("Plank", "wrists hurt")], "wrists ok")
+    _edit(db, user, by[(None, "Tired\nslept badly")], "Rested")
+    got = {(n["exercise"], n["note"]) for n in _notes(db, ch)}
+    assert got == {
+        ("Push-up", "back fine now"),
+        ("Plank", "wrists ok"),
+        (None, "Rested"),
+    }
+
+    # Removing the Plank line leaves the general note alone.
+    plank = next(n for n in _notes(db, ch) if n["exercise"] == "Plank")
+    _edit(db, user, plank, "")
+    got = {(n["exercise"], n["note"]) for n in _notes(db, ch)}
+    assert got == {("Push-up", "back fine now"), (None, "Rested")}
+
+
+def test_edit_refuses_stale_text_and_other_accounts(db, user, library):
+    ch = C.save_challenge(db, user.id, **_plan())
+    db.commit()
+    history_log.log_workout(
+        db, user.id, START, "Challenge", notes="Plank: wrists", allow_duplicate=True
+    )
+    db.commit()
+    entry = _notes(db, ch)[0]
+    with pytest.raises(C.ChallengeError) as exc:
+        _edit(db, user, entry, "x", old="something else")
+    assert exc.value.conflict
+    other = User(email="o@example.test", username="o", name="O")
+    db.add(other)
+    db.commit()
+    with pytest.raises(C.ChallengeError):
+        _edit(db, other, entry, "mine now")
+
+
+def test_removing_the_only_note_deletes_a_notes_only_session(db, user, library):
+    ch = C.save_challenge(db, user.id, **_plan())
+    db.commit()
+    history_log.log_workout(
+        db, user.id, START, "Note", notes="Plank: wrists", allow_duplicate=True
+    )
+    db.commit()
+    entry = _notes(db, ch)[0]
+    _edit(db, user, entry, "")
+    assert _notes(db, ch) == []
+    act = db.get(Activity, entry["ref"]["activity_id"])
+    assert act.deleted_at is not None
+
+
+def test_note_edit_endpoint_is_owner_only(db, user, library):
+    ch = C.save_challenge(db, user.id, **_plan())
+    db.commit()
+    history_log.log_workout(
+        db, user.id, START, "Challenge", notes="Plank: wrists", allow_duplicate=True
+    )
+    db.commit()
+    entry = _notes(db, ch)[0]
+    body = dict(entry["ref"], exercise="Plank", old="wrists", new="wrists fine")
+    other = User(email="p@example.test", username="p", name="P")
+    db.add(other)
+    db.commit()
+    try:
+        app.dependency_overrides[get_current_user] = lambda: db.get(User, other.id)
+        with TestClient(app) as client:
+            assert client.patch("/api/challenges/notes", json=body).status_code == 409
+        app.dependency_overrides[get_current_user] = lambda: db.get(User, user.id)
+        with TestClient(app) as client:
+            assert client.patch("/api/challenges/notes", json=body).status_code == 200
+    finally:
+        app.dependency_overrides.clear()
+    db.rollback()
+    assert _notes(db, ch)[0]["note"] == "wrists fine"
