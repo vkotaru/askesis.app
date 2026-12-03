@@ -371,3 +371,87 @@ def test_note_edit_endpoint_is_owner_only(db, user, library):
         app.dependency_overrides.clear()
     db.rollback()
     assert _notes(db, ch)[0]["note"] == "wrists fine"
+
+
+def _page_log(client, day, *sets, notes=None, ex_note=None):
+    exercises = [
+        {
+            "name": name,
+            "notes": ex_note if i == 0 else None,
+            "sets_detail": [{"reps": r} for r in reps],
+        }
+        for i, (name, reps) in enumerate(sets)
+    ]
+    r = client.post(
+        "/api/challenges/log",
+        json={
+            "date": day.isoformat(),
+            "name": "30 day · Day 1" + ("" if exercises else " · note"),
+            "activity_type": "strength",
+            "notes": notes,
+            "exercises": exercises,
+        },
+    )
+    assert r.status_code == 200, r.text
+
+
+def _live(db, user):
+    db.rollback()
+    return (
+        db.query(Activity)
+        .filter(Activity.user_id == user.id, Activity.deleted_at.is_(None))
+        .order_by(Activity.id)
+        .all()
+    )
+
+
+def test_logging_in_batches_keeps_one_session_a_day(db, user, library):
+    ch = C.save_challenge(db, user.id, **_plan())
+    db.commit()
+    # Logged elsewhere: never merged into the challenge's session.
+    _log(db, user, START, {"name": "Squat", "sets": [{"reps": 5}]})
+    try:
+        app.dependency_overrides[get_current_user] = lambda: db.get(User, user.id)
+        with TestClient(app) as client:
+            _page_log(client, START, ("Push-up", [6]), ex_note="easy")
+            _page_log(client, START, notes="Plank: wrists sore")
+            _page_log(
+                client, START, ("Push-up", [4, 2]), ("Plank", [40]), ex_note="harder"
+            )
+    finally:
+        app.dependency_overrides.clear()
+
+    acts = _live(db, user)
+    assert [a.name for a in acts] == ["Challenge", "30 day · Day 1"]
+    day = acts[1]
+    push = next(e for e in day.exercises if e.name == "Push-up")
+    assert [s.reps for s in push.sets_detail] == [6, 4, 2]
+    assert [s.set_number for s in push.sets_detail] == [1, 2, 3]
+    assert push.notes == "easy\nharder"
+    assert day.notes == "Plank: wrists sore"
+    first = C.progress(db, ch, START)["days"][0]
+    assert {t["name"]: t["done_reps"] for t in first["targets"]}["Push-up"] == 12
+
+
+def test_merge_sessions_tidies_days_logged_separately(db, user, library):
+    C.save_challenge(db, user.id, **_plan())
+    db.commit()
+    for reps in (5, 5, 5):
+        history_log.log_workout(
+            db,
+            user.id,
+            START,
+            "30 day · Day 1",
+            exercises=[{"name": "Push-up", "sets": [{"reps": reps}]}],
+            allow_duplicate=True,
+        )
+    db.commit()
+    try:
+        app.dependency_overrides[get_current_user] = lambda: db.get(User, user.id)
+        with TestClient(app) as client:
+            assert client.post("/api/challenges/merge-sessions").json() == {"folded": 2}
+            assert client.post("/api/challenges/merge-sessions").json() == {"folded": 0}
+    finally:
+        app.dependency_overrides.clear()
+    (day,) = _live(db, user)
+    assert [s.reps for s in day.exercises[0].sets_detail] == [5, 5, 5]

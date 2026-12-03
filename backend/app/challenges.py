@@ -632,3 +632,90 @@ def edit_note(
     act.updated_at = datetime.utcnow()
     if not act.exercises and not act.notes:
         act.deleted_at = act.updated_at
+
+
+# ── One session per day ─────────────────────────────────────────────────────
+
+
+def _is_day_session(act: Activity, challenge: Challenge) -> bool:
+    """A session the challenge page wrote: "<challenge> · Day N[ · note]"."""
+    return act.name.startswith(f"{challenge.name} · Day ")
+
+
+def _join(parts: list[str | None], limit: int) -> str | None:
+    text = "\n".join(p.strip() for p in parts if p and p.strip())
+    if len(text) > limit:
+        text = text[: limit - 1] + "…"
+    return text or None
+
+
+def merge_day_sessions(
+    db: Session, challenge: Challenge, on: date | None = None
+) -> int:
+    """Fold each day's challenge-page sessions into one; return how many went.
+
+    The page logs a batch at a time, and each Log used to be its own session,
+    so a day done in three sittings read as three workouts in Activities.
+    Completion never cared (it sums every session of the date), only the
+    history did. The earliest session of the day is kept; a later one's sets
+    join the same movement in it (matched by library id, else by name) and
+    its notes are appended, so `_attribute` still finds "Name: note" lines.
+    The rest are soft-deleted, which is what the sync feed carries to other
+    devices. Sessions logged elsewhere (the workout screen, the connector)
+    are never touched: only names the page writes are merged.
+    """
+    end = challenge.start_date + timedelta(days=challenge.length_days - 1)
+    q = (
+        db.query(Activity)
+        .options(selectinload(Activity.exercises).selectinload(Exercise.sets_detail))
+        .filter(
+            Activity.user_id == challenge.user_id,
+            Activity.deleted_at.is_(None),
+            Activity.date >= challenge.start_date,
+            Activity.date <= end,
+        )
+    )
+    if on is not None:
+        q = q.filter(Activity.date == on)
+    # Two Logs a second apart must not both move the same rows (Postgres;
+    # SQLite has one writer anyway).
+    rows = q.order_by(Activity.id).with_for_update().all()
+    by_date: dict[date, list[Activity]] = {}
+    for act in rows:
+        if _is_day_session(act, challenge):
+            by_date.setdefault(act.date, []).append(act)
+
+    now = datetime.utcnow()
+    folded = 0
+    for sessions in by_date.values():
+        if len(sessions) < 2:
+            continue
+        keep, rest = sessions[0], sessions[1:]
+        for other in rest:
+            for ex in sorted(other.exercises, key=lambda e: e.position):
+                same = next(
+                    (
+                        k
+                        for k in keep.exercises
+                        if (ex.catalog_id is not None and k.catalog_id == ex.catalog_id)
+                        or k.name.strip().lower() == ex.name.strip().lower()
+                    ),
+                    None,
+                )
+                if same is None:
+                    ex.position = len(keep.exercises)
+                    keep.exercises.append(ex)
+                    continue
+                for st in sorted(ex.sets_detail, key=lambda s: s.set_number):
+                    st.set_number = len(same.sets_detail) + 1
+                    same.sets_detail.append(st)
+                same.notes = _join([same.notes, ex.notes], MAX_EXERCISE_NOTE)
+            keep.notes = _join([keep.notes, other.notes], MAX_SESSION_NOTE)
+            other.deleted_at = now
+            other.updated_at = now
+            folded += 1
+        if keep.exercises and keep.name.endswith(" · note"):
+            keep.name = keep.name[: -len(" · note")]
+        keep.updated_at = now
+    db.flush()
+    return folded

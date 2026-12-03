@@ -1090,6 +1090,15 @@ export const api = {
   deleteChallenge: (id: number) => fetchJSON(`/api/challenges/${id}`, { method: 'DELETE' }),
   // Edit or remove (new: '') one of your own challenge notes. Online only:
   // refuses with 409 if the note changed since it was shown.
+  /** Log a batch into that day's one challenge session (merged server-side). */
+  logChallengeSession: (data: ActivityInput) =>
+    fetchJSON<{ ok: boolean }>('/api/challenges/log', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  /** Fold a day logged in several sittings into one session. Idempotent. */
+  mergeChallengeSessions: () =>
+    fetchJSON<{ folded: number }>('/api/challenges/merge-sessions', { method: 'POST' }),
   editChallengeNote: (note: ChallengeNote, newText: string) =>
     fetchJSON<{ ok: boolean }>('/api/challenges/notes', {
       method: 'PATCH',

@@ -21,6 +21,28 @@ dead ends we still remembered, not every step.
 
 ---
 
+## 2026-12-02 — One challenge session per day, merged on the server
+
+Each Log on the challenge page was its own `createActivity`, so a day logged in
+three batches became three "Day 1" sessions. Completion was never wrong (it sums
+every session of the date); the Activities history was.
+
+- **Merged on the server, not in the client.** `POST /api/challenges/log`
+  creates the batch and then `merge_day_sessions` folds that day: earliest
+  session kept, a later one's sets appended to the same movement (library id,
+  else name), notes appended so "Name: note" lines still attribute, the rest
+  soft-deleted so the sync feed removes them elsewhere. A client-side
+  find-and-update was the alternative and was dropped: the cached row may have
+  only a local id, and `updateActivity(localId)` would PUT a different server
+  row.
+- **Offline still queues a separate session** (same body, via
+  `offlineApi.createActivity`). The page calls `merge-sessions` once per open,
+  which folds those, and days split before this fix.
+- **Only names the page writes** ("<challenge> · Day N") are merged. A workout
+  screen or connector session on the same date stays its own row.
+- A note `ref` pointing at a session that has since merged gets a 409, which
+  the page already handles by reloading.
+
 ## 2026-12-02 — Challenge notes are edited by where they're stored
 
 A challenge note lives in one of two places: a movement's `Exercise.notes`, or

@@ -15,7 +15,8 @@ from sqlalchemy.orm import Session, selectinload
 from app import challenges as C
 from app.config import local_today
 from app.database import get_db
-from app.models import Challenge, DataShare, User
+from app.models import Activity, Challenge, DataShare, User
+from app.routers.activities import ActivityCreate, _write_exercises
 from app.routers.auth import check_view_permission, get_current_user
 from app.routers.sharing import parse_categories
 
@@ -155,6 +156,46 @@ def edit_note(
         raise _http(exc) from None
     db.commit()
     return {"ok": True}
+
+
+@router.post("/log")
+def log_session(
+    data: ActivityCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Log a batch from the challenge page into that day's one session.
+
+    The same body as `POST /api/activities/`, so the page can fall back to
+    the offline queue with it unchanged; a session that arrives that way is
+    folded in by the next log or by `merge-sessions`.
+    """
+    act = Activity(user_id=current_user.id, **data.model_dump(exclude={"exercises"}))
+    db.add(act)
+    db.flush()
+    _write_exercises(db, act.id, data.exercises or [], current_user.id)
+    db.flush()
+    ch = C.current_challenge(db, current_user.id, data.date)
+    if ch is not None and C.day_number_on(ch, data.date) is not None:
+        C.merge_day_sessions(db, ch, data.date)
+    db.commit()
+    return {"ok": True}
+
+
+@router.post("/merge-sessions")
+def merge_sessions(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Fold every day of your current challenge into one session per day.
+
+    Idempotent and cheap; the page calls it on open, which is what tidies a
+    day logged in several sittings offline, or before logs were merged.
+    """
+    ch = C.current_challenge(db, current_user.id, local_today())
+    folded = C.merge_day_sessions(db, ch) if ch is not None else 0
+    db.commit()
+    return {"folded": folded}
 
 
 @router.get("/{challenge_id}")

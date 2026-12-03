@@ -15,6 +15,16 @@ does not roll the database back — that head is what you would need to
 
 ## [Unreleased]
 
+### Fixed
+
+- **Challenge: logging a day in several goes keeps one session.** Each Log
+  used to save a new "Day N" workout, so three batches showed as three
+  sessions in Activities. A Log now adds its sets to that day's session (same
+  movement, same exercise; notes appended), and opening the challenge page
+  folds days already split that way. Sessions logged from the workout screen
+  or the connector are left alone. Offline logs still queue and are folded in
+  once back online.
+
 ## [2.27.0] - 2026-12-02
 
 Alembic head: `add_challenges`

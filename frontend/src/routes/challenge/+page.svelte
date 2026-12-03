@@ -21,7 +21,7 @@
   import { onDestroy, onMount } from 'svelte';
   import { Flame, Timer, Plus, X, Check, Moon, Trophy, Loader2, Square, Play, Info, PlayCircle, ChevronDown, MessageSquare } from 'lucide-svelte';
   import { clsx } from 'clsx';
-  import { api, type ChallengeBoard, type ChallengeDay, type ChallengeProgress, type ChallengeTargetProgress } from '$lib/api/client';
+  import { api, ApiError, type ChallengeBoard, type ChallengeDay, type ChallengeProgress, type ChallengeTargetProgress } from '$lib/api/client';
   import { offlineApi } from '$lib/stores/data';
   import ChallengeNoteLine from '$lib/components/ChallengeNoteLine.svelte';
   import { challengeDraftCount, draftSize, readDraft, writeDraft } from '$lib/stores/challenge';
@@ -81,8 +81,15 @@
     }
   }
 
+  // Once per open: folds a day logged in several sittings (offline, or
+  // before logs were merged) into one session. Then the board is read.
+  let merged = false;
   async function load() {
     try {
+      if (!merged) {
+        merged = true;
+        await api.mergeChallengeSessions().catch(() => undefined);
+      }
       board = await api.getChallengeBoard();
       writeCache(board);
       restoreDraft();
@@ -279,16 +286,26 @@
       // writing essays in several boxes at once; the day note itself is
       // capped well below it.
       if (sessionNote.length > SESSION_NOTE_MAX) sessionNote = sessionNote.slice(0, SESSION_NOTE_MAX - 1) + '…';
-      await offlineApi.createActivity({
+      const session = {
         // The day on screen, not the phone's clock: they differ for a page
         // left open over midnight, or a phone and server in different time
         // zones, and the sets belong to the day the person was looking at.
         date: todayEntry.date,
         name: `${mine.name} · Day ${todayEntry.day}${exercises.length ? '' : ' · note'}`,
-        activity_type: 'strength',
+        activity_type: 'strength' as const,
         notes: sessionNote || undefined,
         exercises,
-      });
+      };
+      // Into the day's one session: each Log used to be a session of its
+      // own, so a day done in three sittings read as three workouts. Offline
+      // (or a server without the endpoint) it queues as its own session, and
+      // the server folds it in on the next log or page open.
+      try {
+        await api.logChallengeSession(session);
+      } catch (e) {
+        if (e instanceof ApiError && e.status < 500 && e.status !== 404 && e.status !== 405) throw e;
+        await offlineApi.createActivity(session);
+      }
       // Shown at once, before the server's copy comes back.
       // Same attribution the server gives them back (challenges.py::_attribute):
       // a movement's note sits under that movement whichever field carried it.
