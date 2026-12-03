@@ -15,6 +15,10 @@ does not roll the database back — that head is what you would need to
 
 ## [Unreleased]
 
+## [2.27.1] - 2026-12-02
+
+Alembic head: `add_challenges`
+
 ### Fixed
 
 - **Challenge: logging a day in several goes keeps one session.** Each Log
@@ -2111,7 +2115,8 @@ PWA, a native Kotlin Android app and a Capacitor wrapper); deployable to Railway
 
 Check out that tag to recover anything 0.2.0 removed.
 
-[Unreleased]: https://github.com/vkotaru/askesis.app/compare/v2.27.0...HEAD
+[Unreleased]: https://github.com/vkotaru/askesis.app/compare/v2.27.1...HEAD
+[2.27.1]: https://github.com/vkotaru/askesis.app/compare/v2.27.0...v2.27.1
 [2.27.0]: https://github.com/vkotaru/askesis.app/compare/v2.26.7...v2.27.0
 [2.26.7]: https://github.com/vkotaru/askesis.app/compare/v2.26.6...v2.26.7
 [2.26.6]: https://github.com/vkotaru/askesis.app/compare/v2.26.5...v2.26.6
